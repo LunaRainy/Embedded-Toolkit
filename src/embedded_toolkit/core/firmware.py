@@ -318,12 +318,14 @@ def export_hex(
     image: FirmwareImage,
     destination: str | Path,
     *,
+    start: int | None = None,
+    end: int | None = None,
     address_type: str = "physical",
     overwrite: bool = False,
     progress: Progress = None,
     cancel: Event | None = None,
 ) -> None:
-    export_plan(image, address_type=address_type)
+    plan = export_plan(image, start, end, address_type=address_type)
     if image.path.resolve() == Path(destination).resolve():
         raise ValueError("Firmware conversion cannot overwrite its source")
     # Write each record directly; no address-span-sized in-memory array is created.
@@ -333,17 +335,21 @@ def export_hex(
         done = 0
         for segment in sorted(image.segments, key=lambda s: getattr(s, address_type)):
             address = getattr(segment, address_type)
-            if address + segment.file_size > 1 << 32:
+            left = max(address, plan["start"])
+            right = min(address + segment.file_size, plan["end"])
+            if left >= right:
+                continue
+            if right > 1 << 32:
                 raise ValueError("Intel HEX supports at most 32-bit linear addresses")
-            source.seek(segment.offset)
-            position = 0
-            while position < segment.file_size:
+            source.seek(segment.offset + left - address)
+            position = left - address
+            while position < right - address:
                 checkpoint(cancel)
                 current = address + position
                 if upper != current >> 16:
                     upper = current >> 16
                     output.write(_hex_record(0, 4, upper.to_bytes(2, "big")))
-                length = min(16, segment.file_size - position, 0x10000 - (current & 0xFFFF))
+                length = min(16, right - address - position, 0x10000 - (current & 0xFFFF))
                 block = (
                     segment.data[position : position + length]
                     if segment.data is not None

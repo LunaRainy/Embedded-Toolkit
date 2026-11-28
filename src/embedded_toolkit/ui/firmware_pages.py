@@ -175,18 +175,13 @@ class FirmwarePage(QWidget):
             plan = export_plan(
                 self.image, start, end, address_type=address_type, fill=number(self.fill.text())
             )
-            if as_hex and (start is not None or end is not None):
-                raise ValueError(
-                    tr(
-                        "HEX 导出保留全部稀疏段，请清空地址范围；范围导出请选择 BIN",
-                        "HEX retains all sparse segments; clear range or export BIN",
-                    )
-                )
             confirmation = (
                 f"{plan['start']:#x} .. {plan['end']:#x} (exclusive)\n"
                 f"BIN span: {plan['size']:,} bytes\nFill: {plan['fill']:#04x}\n"
                 f"Address type: {address_type}\nMemory-only tails: excluded"
             )
+            if as_hex:
+                confirmation += "\nHEX: sparse records; holes omitted (no fill records)"
             if (
                 QMessageBox.question(self, tr("确认转换范围", "Confirm conversion"), confirmation)
                 != QMessageBox.StandardButton.Yes
@@ -201,6 +196,8 @@ class FirmwarePage(QWidget):
                     lambda progress, cancel: export_hex(
                         image,
                         destination,
+                        start=start,
+                        end=end,
                         address_type=address_type,
                         overwrite=True,
                         progress=progress,
@@ -232,6 +229,8 @@ class BinaryPage(QWidget):
         super().__init__()
         self.document = None
         self.report = None
+        self.search_results = []
+        self.search_length = 0
         layout = page_layout(
             self,
             tr("二进制编辑与比较", "Binary editor and comparison"),
@@ -254,14 +253,19 @@ class BinaryPage(QWidget):
             QLabel(tr("基地址", "Base")),
             self.base,
             button(tr("打开 BIN", "Open BIN"), self.open_file),
+            button(tr("另存为", "Save as"), self.save),
+            button(tr("覆盖源文件…", "Replace source…"), self.save_in_place),
         )
         self.offset = QLineEdit("0")
+        self.jump_mode = QComboBox()
+        self.jump_mode.addItem(tr("偏移", "Offset"), "offset")
+        self.jump_mode.addItem(tr("地址", "Address"), "address")
         self.width = QComboBox()
         self.width.addItems(["8", "16", "32"])
         self.width.setCurrentText("16")
         row(
             content,
-            QLabel(tr("偏移", "Offset")),
+            self.jump_mode,
             self.offset,
             self.width,
             button(tr("跳转", "Go"), self.refresh),
@@ -269,11 +273,12 @@ class BinaryPage(QWidget):
             button("▶", lambda: self.move(1)),
             button(tr("撤销", "Undo"), lambda: self.history(False)),
             button(tr("重做", "Redo"), lambda: self.history(True)),
-            button(tr("另存为", "Save as"), self.save),
         )
         self.search_text = QLineEdit()
         self.search_mode = QComboBox()
         self.search_mode.addItems(["HEX", "ASCII"])
+        self.search_result = QLabel()
+        self.search_result.setWordWrap(True)
         row(
             content,
             self.search_text,
@@ -282,6 +287,7 @@ class BinaryPage(QWidget):
             button(tr("修改记录", "Changes"), self.show_changes),
         )
         self.edit_offset = QLineEdit("0")
+        self.edit_offset.setMaximumWidth(140)
         self.edit_bytes = QLineEdit()
         self.edit_bytes.setPlaceholderText("01 02 03 04")
         self.fill_length = QLineEdit("1")
@@ -292,6 +298,9 @@ class BinaryPage(QWidget):
             self.edit_offset,
             self.edit_bytes,
             button(tr("写入 HEX", "Write HEX"), self.edit),
+        )
+        row(
+            content,
             QLabel(tr("长度", "Length")),
             self.fill_length,
             button(tr("填充首字节", "Fill first byte"), self.fill_range),
@@ -299,6 +308,7 @@ class BinaryPage(QWidget):
         )
         self.view = editor(readonly=True)
         content.addWidget(self.view, 1)
+        content.addWidget(self.search_result)
         tabs.addTab(view, tr("HEX 编辑器", "HEX editor"))
         comparison = QWidget()
         compare_layout = QVBoxLayout(comparison)
@@ -345,8 +355,9 @@ class BinaryPage(QWidget):
     def load_file(self, path: str) -> None:
         try:
             self.document = BinaryEditor(path, number(self.base.text()))
+            self.search_results = []
             self.path.setText(path)
-            self.offset.setText("0")
+            self.set_offset(0)
             self.refresh()
         except Exception as exc:
             error(self, exc)
@@ -360,28 +371,48 @@ class BinaryPage(QWidget):
         try:
             self.view.setPlainText(
                 self.require_document().page(
-                    number(self.offset.text()), width=int(self.width.currentText())
+                    self.current_offset(), width=int(self.width.currentText())
                 )
             )
+            self.highlight_matches()
         except Exception as exc:
             error(self, exc)
 
     def move(self, direction: int) -> None:
-        if self.document is not None:
+        try:
+            if self.document is None:
+                return
             offset = min(
                 self.document.size,
-                max(
-                    0, number(self.offset.text()) + direction * 128 * int(self.width.currentText())
-                ),
+                max(0, self.current_offset() + direction * 128 * int(self.width.currentText())),
             )
-            self.offset.setText(hex(offset))
+            self.set_offset(offset)
             self.refresh()
+        except Exception as exc:
+            error(self, exc)
+
+    def current_offset(self) -> int:
+        value = number(self.offset.text())
+        return (
+            value - self.require_document().base
+            if self.jump_mode.currentData() == "address"
+            else value
+        )
+
+    def set_offset(self, offset: int) -> None:
+        value = (
+            offset + self.require_document().base
+            if self.jump_mode.currentData() == "address"
+            else offset
+        )
+        self.offset.setText(hex(value))
 
     def edit(self) -> None:
         try:
             self.require_document().edit(
                 number(self.edit_offset.text()), parse_hex(self.edit_bytes.text())
             )
+            self.search_results = []
             self.refresh()
         except Exception as exc:
             error(self, exc)
@@ -394,6 +425,7 @@ class BinaryPage(QWidget):
             self.require_document().fill(
                 number(self.edit_offset.text()), number(self.fill_length.text()), data[0]
             )
+            self.search_results = []
             self.refresh()
         except Exception as exc:
             error(self, exc)
@@ -402,6 +434,7 @@ class BinaryPage(QWidget):
         try:
             document = self.require_document()
             document.redo() if redo else document.undo()
+            self.search_results = []
             self.refresh()
         except Exception as exc:
             error(self, exc)
@@ -409,7 +442,8 @@ class BinaryPage(QWidget):
     def show_changes(self) -> None:
         try:
             lines = [
-                f"{offset:#x}: {before.hex(' ')} -> {after.hex(' ')}"
+                f"{offset:#x} ({len(after)} B): {before[:64].hex(' ')} -> {after[:64].hex(' ')}"
+                + (" ... [64-byte preview]" if len(after) > 64 else "")
                 for offset, before, after in self.require_document().history
             ]
             lines.insert(0, f"Undo records evicted: {self.require_document().undo_evicted}")
@@ -425,6 +459,7 @@ class BinaryPage(QWidget):
                 if self.search_mode.currentText() == "HEX"
                 else self.search_text.text().encode("ascii")
             )
+            self.search_length = len(data)
             self.task.run(
                 lambda progress, cancel: document.search(data, progress=progress, cancel=cancel),
                 self._searched,
@@ -433,19 +468,44 @@ class BinaryPage(QWidget):
             error(self, exc)
 
     def _searched(self, results: list[int]) -> None:
+        self.search_results = results
         if results:
-            self.offset.setText(hex(results[0]))
+            self.set_offset(results[0])
             self.refresh()
-            selection = QTextEdit.ExtraSelection()
-            selection.cursor = QTextCursor(self.view.document())
-            selection.cursor.movePosition(QTextCursor.MoveOperation.NextBlock)
-            selection.cursor.select(QTextCursor.SelectionType.LineUnderCursor)
-            selection.format = QTextCharFormat()
-            selection.format.setBackground(QColor("#96752a"))
-            self.view.setExtraSelections([selection])
-        self.task.message.setText(
-            tr("匹配偏移: ", "Matching offsets: ") + ", ".join(hex(value) for value in results[:30])
+        else:
+            self.view.setExtraSelections([])
+        self.search_result.setText(
+            tr("匹配偏移: ", "Matching offsets: ")
+            + ", ".join(hex(value) for value in results[:8])
+            + (f" … ({len(results)}; limit 10000)" if len(results) > 8 else "")
         )
+
+    def highlight_matches(self) -> None:
+        selections = []
+        page_start = self.current_offset()
+        width = int(self.width.currentText())
+        page_end = min(self.require_document().size, page_start + width * 128)
+        for hit in self.search_results:
+            left, right = max(page_start, hit), min(page_end, hit + self.search_length)
+            while left < right:
+                line, column = divmod(left - page_start, width)
+                count = min(right - left, width - column)
+                block = self.view.document().findBlockByNumber(line + 1)
+                for start, length in (
+                    (36 + column * 3, count * 3 - 1),
+                    (36 + width * 3 + 1 + column, count),
+                ):
+                    selection = QTextEdit.ExtraSelection()
+                    selection.cursor = QTextCursor(self.view.document())
+                    selection.cursor.setPosition(block.position() + start)
+                    selection.cursor.setPosition(
+                        block.position() + start + length, QTextCursor.MoveMode.KeepAnchor
+                    )
+                    selection.format = QTextCharFormat()
+                    selection.format.setBackground(QColor("#96752a"))
+                    selections.append(selection)
+                left += count
+        self.view.setExtraSelections(selections)
 
     def save(self) -> None:
         try:
@@ -460,6 +520,35 @@ class BinaryPage(QWidget):
                 )
         except Exception as exc:
             error(self, exc)
+
+    def save_in_place(self) -> None:
+        try:
+            document = self.require_document()
+            answer = QMessageBox.question(
+                self,
+                tr("确认覆盖源文件", "Confirm source replacement"),
+                tr(
+                    "将覆盖源文件，并保留不覆盖现有备份的 .bak 文件。继续？",
+                    "Replace the source and preserve a unique .bak backup. Continue?",
+                )
+                + f"\n{document.path}",
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                QMessageBox.StandardButton.No,
+            )
+            if answer == QMessageBox.StandardButton.Yes:
+                self.task.run(
+                    lambda progress, cancel: document.save_in_place(
+                        confirmed=True, backup=True, progress=progress, cancel=cancel
+                    ),
+                    self._replaced,
+                )
+        except Exception as exc:
+            error(self, exc)
+
+    def _replaced(self, backup_path) -> None:
+        self.search_results = []
+        self.refresh()
+        self.search_result.setText(tr("备份: ", "Backup: ") + str(backup_path))
 
     def export_range(self) -> None:
         try:
@@ -557,6 +646,7 @@ class FlashMap(QWidget):
 class FlashPage(QWidget):
     def __init__(self):
         super().__init__()
+        self.merge_report = None
         layout = page_layout(
             self,
             tr("Flash 分区管理", "Flash partition manager"),
@@ -578,10 +668,14 @@ class FlashPage(QWidget):
             layout,
             self.example,
             button(tr("载入示例", "Load example"), self.load_example),
+        )
+        row(
+            layout,
             button(tr("导入 JSON", "Import JSON"), self.import_layout),
             button(tr("导出 JSON", "Export JSON"), self.export_layout),
             button(tr("验证布局", "Validate"), self.validate),
             button(tr("合并镜像", "Merge image"), self.merge),
+            button(tr("导出合并报告", "Export merge report"), self.export_merge_report),
         )
         self.map = FlashMap()
         layout.addWidget(self.map)
@@ -674,4 +768,15 @@ class FlashPage(QWidget):
             error(self, exc)
 
     def _merged(self, report: dict) -> None:
+        self.merge_report = report
         self.output.setPlainText(json.dumps(report, indent=2, ensure_ascii=False))
+
+    def export_merge_report(self) -> None:
+        try:
+            if self.merge_report is None:
+                raise ValueError(tr("请先生成镜像", "Generate an image first"))
+            path = choose_output(self, "JSON (*.json)")
+            if path:
+                safe_save_text(path, json.dumps(self.merge_report, indent=2, ensure_ascii=False))
+        except Exception as exc:
+            error(self, exc)

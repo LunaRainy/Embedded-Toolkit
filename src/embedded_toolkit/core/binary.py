@@ -32,7 +32,8 @@ class BinaryEditor:
         check_range(self.size, offset, length)
         if length > MAX_EDIT:
             raise ValueError("Read a page of at most 16 MiB")
-        if self.path.stat().st_mtime_ns != self.source_version:
+        source_stat = self.path.stat()
+        if source_stat.st_mtime_ns != self.source_version or source_stat.st_size != self.size:
             raise ValueError("Source file changed/truncated; reopen it")
         with self.path.open("rb") as stream:
             stream.seek(offset)
@@ -180,6 +181,69 @@ class BinaryEditor:
         self.export_range(
             destination, 0, self.size, overwrite=overwrite, progress=progress, cancel=cancel
         )
+
+    def save_in_place(
+        self,
+        *,
+        confirmed: bool = False,
+        backup: bool = True,
+        progress: Progress = None,
+        cancel: Event | None = None,
+    ) -> str | None:
+        """Explicitly authorized replacement with a unique, unmodified source backup.
+
+        Output bytes are read back before replacement. Cancellation or failure leaves
+        the source untouched. A successfully created backup remains available on failure.
+        """
+        if not confirmed:
+            raise PermissionError("Overwriting the source requires explicit confirmation")
+        checkpoint(cancel)
+        self.read(0, 0)  # Reject an externally changed source even for empty files.
+        backup_path = None
+        if backup:
+            backup_path = self.path.with_name(self.path.name + ".bak")
+            index = 1
+            while backup_path.exists():
+                backup_path = self.path.with_name(f"{self.path.name}.bak.{index}")
+                index += 1
+                if index > 10000:
+                    raise ValueError("Too many backup files; choose a different source location")
+            with self.path.open("rb") as source, atomic_output(backup_path) as output:
+                done = 0
+                while block := source.read(CHUNK):
+                    checkpoint(cancel)
+                    output.write(block)
+                    done += len(block)
+                    if progress:
+                        progress(int(done * 20 / max(self.size, 1)))
+                self.read(0, 0)
+                checkpoint(cancel)
+        with atomic_output(self.path, overwrite=True) as output:
+            done = 0
+            while done < self.size:
+                checkpoint(cancel)
+                block = self.read(done, min(CHUNK, self.size - done))
+                output.write(block)
+                done += len(block)
+                if progress:
+                    progress(20 + int(done * 40 / max(self.size, 1)))
+            output.flush()
+            output.seek(0)
+            done = 0
+            while done < self.size:
+                checkpoint(cancel)
+                length = min(CHUNK, self.size - done)
+                if output.read(length) != self.read(done, length):
+                    raise ValueError(f"Edited output readback failed at offset {done:#x}")
+                done += length
+                if progress:
+                    progress(60 + int(done * 40 / max(self.size, 1)))
+            checkpoint(cancel)
+        self.source_version = self.path.stat().st_mtime_ns
+        self.changes.clear()
+        self.history.clear()
+        self.future.clear()
+        return str(backup_path) if backup_path is not None else None
 
 
 @dataclass

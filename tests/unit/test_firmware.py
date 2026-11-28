@@ -205,3 +205,18 @@ def test_hex_address_limit_and_source_truncation(tmp_path):
     with pytest.raises(ValueError, match="truncated"):
         export_hex(image, tmp_path / "out.hex")
     assert not (tmp_path / "out.bin").exists()
+
+
+def test_hex_range_export_preserves_sparse_addresses(tmp_path):
+    original = IntelHex()
+    original[0x100] = 1
+    original[0x101] = 2
+    original[0x110] = 3
+    original[0x120] = 4
+    original.write_hex_file(str(tmp_path / "source.hex"))
+    image = FirmwareImage.open(tmp_path / "source.hex")
+    export_hex(image, tmp_path / "range.hex", start=0x101, end=0x111)
+    result = IntelHex(str(tmp_path / "range.hex"))
+    assert result.addresses() == [0x101, 0x110]
+    assert result[0x101] == 2
+    assert result[0x110] == 3

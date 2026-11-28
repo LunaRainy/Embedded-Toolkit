@@ -1,4 +1,5 @@
 import json
+from contextlib import contextmanager
 from threading import Event
 
 import pytest
@@ -170,3 +171,86 @@ def test_continuous_difference_runs(files, monkeypatch):
     assert len(report.intervals) == 1
     assert report.intervals[0].end == 6
     assert progress[-1] == 100
+
+
+def test_confirmed_source_replacement_retains_unique_backups(files):
+    source, _ = files
+    document = BinaryEditor(source)
+    document.edit(1, b"test")
+    with pytest.raises(PermissionError, match="confirmation"):
+        document.save_in_place()
+    assert source.read_bytes() == b"ABCDEF"
+    backup = document.save_in_place(confirmed=True)
+    assert source.read_bytes() == b"AtestF"
+    assert document.read(0, 6) == b"AtestF"
+    assert not document.history
+    assert not document.changes
+    assert source.with_name(source.name + ".bak").read_bytes() == b"ABCDEF"
+    assert backup == str(source.with_name(source.name + ".bak"))
+    document.edit(0, b"2")
+    next_backup = document.save_in_place(confirmed=True)
+    assert next_backup.endswith(".bak.1")
+    assert source.with_name(source.name + ".bak").read_bytes() == b"ABCDEF"
+    assert source.with_name(source.name + ".bak.1").read_bytes() == b"AtestF"
+
+
+def test_source_replacement_can_explicitly_disable_backup(files):
+    source, _ = files
+    document = BinaryEditor(source)
+    document.edit(0, b"x")
+    assert document.save_in_place(confirmed=True, backup=False) is None
+    assert source.read_bytes() == b"xBCDEF"
+    assert not source.with_name(source.name + ".bak").exists()
+
+
+@pytest.mark.parametrize("cancel_at", [0, 20, 60, 100])
+def test_source_replacement_cancellation_keeps_original(files, cancel_at):
+    source, _ = files
+    document = BinaryEditor(source)
+    document.edit(0, b"CHANG")
+    cancel = Event()
+    if cancel_at == 0:
+        cancel.set()
+
+    def progress(value):
+        if value >= cancel_at:
+            cancel.set()
+
+    with pytest.raises(CancelledError):
+        document.save_in_place(confirmed=True, progress=progress, cancel=cancel)
+    assert source.read_bytes() == b"ABCDEF"
+
+
+@pytest.mark.parametrize("failure", ["write", "readback"])
+def test_source_replacement_io_or_verification_failure_is_atomic(files, monkeypatch, failure):
+    source, _ = files
+    original_atomic_output = binary.atomic_output
+
+    class FaultyOutput:
+        def __init__(self, stream):
+            self.stream = stream
+
+        def __getattr__(self, name):
+            return getattr(self.stream, name)
+
+        def write(self, block):
+            if failure == "write":
+                raise OSError("injected disk failure")
+            return self.stream.write(block)
+
+        def read(self, length):
+            self.stream.read(length)
+            return bytes(length)
+
+    @contextmanager
+    def faulty_atomic_output(path, **kwargs):
+        with original_atomic_output(path, **kwargs) as output:
+            yield FaultyOutput(output) if path == source else output
+
+    monkeypatch.setattr(binary, "atomic_output", faulty_atomic_output)
+    document = BinaryEditor(source)
+    document.edit(1, b"xx")
+    with pytest.raises((OSError, ValueError), match="failure|readback"):
+        document.save_in_place(confirmed=True)
+    assert source.read_bytes() == b"ABCDEF"
+    assert source.with_name(source.name + ".bak").read_bytes() == b"ABCDEF"
