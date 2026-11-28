@@ -1,5 +1,7 @@
 """Versioned, atomic JSON settings independent from Qt."""
 
+import base64
+import binascii
 import copy
 import json
 import time
@@ -38,6 +40,8 @@ class SettingsStore:
         if not self.path.exists():
             return self.data
         try:
+            if self.path.stat().st_size > 4 * 1024 * 1024:
+                raise SettingsError("Configuration exceeds 4 MiB safety limit")
             value = json.loads(self.path.read_text(encoding="utf-8"))
             if not isinstance(value, dict):
                 raise SettingsError("Configuration root must be an object")
@@ -50,7 +54,7 @@ class SettingsStore:
                 raise SettingsError("Invalid theme")
             if value.get("language", "zh_CN") not in ("zh_CN", "en"):
                 raise SettingsError("Invalid language")
-            for name in ("serial", "crc", "flash", "protocol"):
+            for name in ("serial", "crc", "flash", "protocol", "modules"):
                 if name in value and not isinstance(value[name], dict):
                     raise SettingsError(f"{name} must be an object")
             for name in ("commands", "register_templates", "recent_files"):
@@ -58,6 +62,18 @@ class SettingsStore:
                     raise SettingsError(f"{name} must be an array")
             if not isinstance(value.get("geometry", ""), str):
                 raise SettingsError("geometry must be text")
+            geometry = value.get("geometry", "")
+            try:
+                base64.b64decode(geometry, validate=True)
+            except (ValueError, binascii.Error) as exc:
+                raise SettingsError("geometry must contain valid base64") from exc
+            serial = value.get("serial", {})
+            limit = serial.get("max_lines", 100000)
+            if type(limit) is not int or not 100 <= limit <= 1000000:
+                raise SettingsError("serial.max_lines must be an integer from 100 to 1000000")
+            baudrate = serial.get("baudrate", 115200)
+            if type(baudrate) is not int or baudrate <= 0:
+                raise SettingsError("serial.baudrate must be a positive integer")
             self.data.update(value)
             self.error = None
         except (OSError, ValueError) as exc:

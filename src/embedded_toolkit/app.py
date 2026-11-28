@@ -117,6 +117,7 @@ class MainWindow(QMainWindow):
         self.setMinimumSize(1000, 650)
         self.resize(1366, 850)
         common.LANGUAGE = store.data["language"]
+        common.FILE_OPENED = store.add_recent
         self._build()
         geometry = store.data.get("geometry")
         if geometry:
@@ -168,7 +169,10 @@ class MainWindow(QMainWindow):
         self.settings_page = SettingsPage(self.store)
         self.settings_page.applied.connect(self._apply_settings)
         self.stack.addWidget(self.settings_page)
-        self.navigation.addItem("10   " + tr("应用设置", "Settings"))
+        settings_label = "10   " + tr("应用设置", "Settings")
+        settings_item = QListWidgetItem(settings_label)
+        settings_item.setToolTip(settings_label)
+        self.navigation.addItem(settings_item)
         self.navigation.currentRowChanged.connect(self.stack.setCurrentIndex)
         self.navigation.setCurrentRow(0)
         splitter.addWidget(self.sidebar)
@@ -199,6 +203,8 @@ class MainWindow(QMainWindow):
         if serial is not None and protocol is not None:
             serial.received.connect(protocol.feed_data)
         self._restore_module_state()
+        if serial is not None and hasattr(serial, "set_max_lines"):
+            serial.set_max_lines(self.store.data["serial"].get("max_lines", 100000))
 
     def _restore_module_state(self) -> None:
         for key, page in self.pages.items():
@@ -261,6 +267,9 @@ class MainWindow(QMainWindow):
             error(self, exc)
             return
         apply_theme(QApplication.instance(), self.store.data["theme"])
+        serial_page = self.pages.get("SerialPage")
+        if serial_page is not None and hasattr(serial_page, "set_max_lines"):
+            serial_page.set_max_lines(self.store.data["serial"]["max_lines"])
         if changed:
             self._shutdown_pages()
             common.LANGUAGE = language
@@ -299,7 +308,7 @@ class MainWindow(QMainWindow):
             self.store.data["geometry"] = bytes(self.saveGeometry().toBase64()).decode("ascii")
             self.store.save()
             self._shutdown_pages()
-        except (OSError, ValueError) as exc:
+        except (OSError, ValueError, RuntimeError) as exc:
             error(self, exc)
             event.ignore()
             return

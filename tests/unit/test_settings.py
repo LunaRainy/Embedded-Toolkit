@@ -32,6 +32,10 @@ def test_defaults_save_reload_recent(tmp_path):
         '{"serial": []}',
         '{"commands": {}}',
         '{"geometry": 3}',
+        '{"geometry": "invalid!"}',
+        '{"serial": {"max_lines": "many"}}',
+        '{"serial": {"baudrate": -1}}',
+        '{"modules": []}',
     ],
 )
 def test_corruption_and_recovery(tmp_path, value):
@@ -64,4 +68,12 @@ def test_load_permission_failure(tmp_path, monkeypatch):
         type(path), "read_text", lambda *a, **kw: (_ for _ in ()).throw(OSError("denied"))
     )
     with pytest.raises(SettingsError, match="denied"):
+        SettingsStore(path).load()
+
+
+def test_oversized_settings(tmp_path):
+    path = tmp_path / "large.json"
+    with path.open("wb") as stream:
+        stream.truncate(4 * 1024 * 1024 + 1)
+    with pytest.raises(SettingsError, match="safety limit"):
         SettingsStore(path).load()

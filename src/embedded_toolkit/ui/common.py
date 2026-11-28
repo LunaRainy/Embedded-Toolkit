@@ -5,7 +5,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from PySide6.QtCore import QObject, QRunnable, QThreadPool, Signal, Slot
+from PySide6.QtCore import QObject, QRunnable, Qt, QThreadPool, Signal, Slot
 from PySide6.QtGui import QFontDatabase
 from PySide6.QtWidgets import (
     QFileDialog,
@@ -20,6 +20,7 @@ from PySide6.QtWidgets import (
 )
 
 LANGUAGE = "zh_CN"
+FILE_OPENED: Callable[[str], None] | None = None
 
 
 def tr(zh: str, en: str | None = None) -> str:
@@ -45,6 +46,8 @@ def error(parent: QWidget, exc: Exception | str) -> None:
 
 def choose_input(parent: QWidget, file_filter: str = "All files (*)") -> str:
     path, _ = QFileDialog.getOpenFileName(parent, tr("打开文件", "Open file"), "", file_filter)
+    if path and FILE_OPENED is not None:
+        FILE_OPENED(path)
     return path
 
 
@@ -92,6 +95,7 @@ class TaskPanel(QWidget):
         self.worker: Worker | None = None
         self.busy = False
         self.result_callback: Callable | None = None
+        self._disabled: list[QWidget] = []
         layout = QHBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         self.message = QLabel(tr("就绪", "Ready"))
@@ -121,6 +125,19 @@ class TaskPanel(QWidget):
         self.worker.signals.succeeded.connect(self._succeeded)
         self.worker.signals.failed.connect(self.message.setText)
         self.worker.signals.finished.connect(self._finished)
+        # Prevent editing mutable document/config state while its worker reads it.
+        # Keep this panel enabled so cancellation remains available.
+        parent = self.parentWidget()
+        if parent is not None:
+            self._disabled = [
+                widget
+                for widget in parent.findChildren(
+                    QWidget, options=Qt.FindChildOption.FindDirectChildrenOnly
+                )
+                if widget is not self and widget.isEnabled()
+            ]
+            for widget in self._disabled:
+                widget.setEnabled(False)
         QThreadPool.globalInstance().start(self.worker)
         return True
 
@@ -138,6 +155,9 @@ class TaskPanel(QWidget):
     def _finished(self) -> None:
         self.busy = False
         self.cancel_button.setEnabled(False)
+        for widget in self._disabled:
+            widget.setEnabled(True)
+        self._disabled = []
         self.worker = None
 
 

@@ -1,0 +1,70 @@
+{
+  "platform": "Windows-11-10.0.26200-SP0",
+  "python": "3.12.13 (main, Jul 23 2026, 14:44:57) [MSC v.1944 64 bit (AMD64)]",
+  "cpu": "Intel64 Family 6 Model 154 Stepping 3, GenuineIntel",
+  "logical_cpus": 12,
+  "ram_bytes": 16944848896,
+  "file_size_bytes": 1073741824,
+  "rss_sample_interval_seconds": 0.01,
+  "notes": "Synthetic zero-filled binaries; one final byte differs. UTF-8 logs use 1024-byte lines. OS cache is not purged; timings are warm-cache measurements.",
+  "measurements": [
+    {
+      "operation": "binary_page_at_1GiB_boundary",
+      "elapsed_seconds": 0.011885200045071542,
+      "baseline_rss_bytes": 32587776,
+      "peak_rss_bytes": 32718848,
+      "rss_increase_bytes": 131072,
+      "result": 13146
+    },
+    {
+      "operation": "binary_full_compare",
+      "elapsed_seconds": 1.6602300000377,
+      "baseline_rss_bytes": 32722944,
+      "peak_rss_bytes": 36950016,
+      "rss_increase_bytes": 4227072,
+      "result": {
+        "left_size": 1073741824,
+        "right_size": 1073741824,
+        "mode": "offset",
+        "same": 1073741823,
+        "different": 1,
+        "left_only": 0,
+        "right_only": 0,
+        "ignored": 0,
+        "first_difference": 1073741823,
+        "last_difference": 1073741823,
+        "intervals": [
+          {
+            "start": 1073741823,
+            "end": 1073741824,
+            "kind": "different"
+          }
+        ],
+        "intervals_truncated": false,
+        "difference_ratio": 9.313225746154785e-10,
+        "size_difference": 0,
+        "interval_convention": "half-open [start,end)"
+      }
+    },
+    {
+      "operation": "log_first_page",
+      "elapsed_seconds": 0.018843400001060218,
+      "baseline_rss_bytes": 33767424,
+      "peak_rss_bytes": 34009088,
+      "rss_increase_bytes": 241664,
+      "result": 500
+    },
+    {
+      "operation": "log_full_search",
+      "elapsed_seconds": 19.370817199989688,
+      "baseline_rss_bytes": 33972224,
+      "peak_rss_bytes": 34131968,
+      "rss_increase_bytes": 159744,
+      "result": {
+        "total": 1048576,
+        "matched": 1048576,
+        "preview": 100
+      }
+    }
+  ]
+}
