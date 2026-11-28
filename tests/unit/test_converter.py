@@ -144,6 +144,9 @@ def test_storage_units():
             storage_units(value, "B", "MiB")
     with pytest.raises(ValueError):
         storage_units("1", "Wrong", "B")
+    with pytest.raises(ValueError, match="exceeds"):
+        storage_units("1e308", "GB", "B")
+    assert storage_units("1e308", "GB", "GB") == 1e308
 
 
 def test_generated_sequences_are_not_silently_truncated():

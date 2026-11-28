@@ -145,7 +145,10 @@ def storage_units(text: str, source: str, target: str) -> float:
     value = float(text)
     if not math.isfinite(value) or value < 0:
         raise ValueError("Storage size must be finite and nonnegative")
-    return value * UNITS[source] / UNITS[target]
+    result = value * (UNITS[source] / UNITS[target])
+    if not math.isfinite(result):
+        raise ValueError("Converted storage size exceeds the supported numeric range")
+    return result
 
 
 def generate_bytes(start: int, step: int, count: int) -> bytes:
