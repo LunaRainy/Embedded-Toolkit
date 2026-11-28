@@ -81,6 +81,10 @@ def test_elf_metadata_and_nobits(tmp_path, bits, endian):
     assert image.metadata["entry"] == 0x20000000
     bss = next(s for s in image.sections if s["name"] == ".bss")
     assert (bss["file_size"], bss["memory_size"]) == (0, 16)
+    symtab = next(s for s in image.sections if s["name"] == ".symtab")
+    assert symtab["file_size"] > 0
+    assert symtab["section_size"] == symtab["file_size"]
+    assert symtab["memory_size"] == 0
     assert image.symbols[1]["name"] == "main"
     assert image.address_range() == (0x08000000, 0x08000004)
     assert image.address_range("virtual") == (0x20000000, 0x20000004)

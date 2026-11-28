@@ -105,7 +105,7 @@ class FirmwarePage(QWidget):
         self.sections.setHorizontalHeaderLabels(
             [
                 tr("Section", "Section"),
-                "Address",
+                "Runtime VMA",
                 "File bytes",
                 "Memory bytes",
                 tr("大小比例", "Size"),

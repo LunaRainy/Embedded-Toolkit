@@ -103,7 +103,8 @@ class FirmwareImage:
                             "name": section.name,
                             **header,
                             "file_size": length,
-                            "memory_size": header["sh_size"],
+                            "section_size": header["sh_size"],
+                            "memory_size": header["sh_size"] if header["sh_flags"] & 2 else 0,
                         }
                     )
                     if header["sh_type"] in ("SHT_SYMTAB", "SHT_DYNSYM"):
