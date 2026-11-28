@@ -1,0 +1,79 @@
+import datetime as dt
+
+from embedded_toolkit.core.logs import LogRecord
+from embedded_toolkit.ui.communication_pages import LogsPage, ProtocolPage, SerialPage
+
+
+def test_serial_loopback_page(qtbot):
+    page = SerialPage()
+    qtbot.addWidget(page)
+    page.port.setCurrentText("loop://")
+    page.toggle_connection()
+    try:
+        qtbot.waitUntil(lambda: page.service.connected, timeout=3000)
+        page.send_text.setText("hello")
+        page.send()
+        qtbot.waitUntil(lambda: page.service.rx_bytes == 5, timeout=3000)
+        page.poll()
+        assert "hello" in page.receive_text.toPlainText()
+        page.set_max_lines(1000)
+        assert page.receive_text.document().maximumBlockCount() == 1000
+        state = page.save_state()
+        assert state["baud"] == "115200"
+        page.load_state(
+            {
+                "baud": "9600",
+                "commands": [{"name": "test", "text": "ping", "mode": "ASCII", "ending": "LF"}],
+            }
+        )
+        page.load_command()
+        assert page.send_text.text() == "ping"
+    finally:
+        page.shutdown()
+
+
+def test_protocol_page_manual_live_and_state(qtbot):
+    page = ProtocolPage()
+    qtbot.addWidget(page)
+    page.parse_manual()
+    assert "AA 55 02 10 20 31" in page.result.toPlainText()
+    page.live.setChecked(True)
+    page.feed_data(bytes.fromhex("AA5502102031"))
+    assert page.live_frames == 2
+    state = page.save_state()
+    page.load_state(state)
+    assert page.live_frames == 0
+    page.hex_input.setText("GG")
+    page.parse_manual()
+    assert "HEX" in page.status.text()
+    page.example.setCurrentIndex(1)
+    assert "Modbus" in page.config_text.toPlainText()
+
+
+def test_logs_page_scan_and_delta(qtbot, tmp_path):
+    source = tmp_path / "test.log"
+    source.write_text("2026-11-29 10:00:00 INFO hello\n2026-11-29 10:00:01 ERROR issue\n")
+    page = LogsPage()
+    qtbot.addWidget(page)
+    page.path = str(source)
+    page.load_page(0)
+    qtbot.waitUntil(lambda: not page.task.busy, timeout=3000)
+    assert page.table.rowCount() == 2
+    page.keywords.setText("issue")
+    page.scan()
+    qtbot.waitUntil(lambda: not page.task.busy, timeout=3000)
+    assert page.table.rowCount() == 1
+    assert '"matched": 1' in page.statistics.toPlainText()
+    page.load_state({"timestamp_pattern": "", "encoding": "utf-8"})
+    assert page.save_state()["encoding"] == "utf-8"
+    page.show_records(
+        [
+            LogRecord(0, 1, "first", "INFO", dt.datetime(2026, 1, 1)),
+            LogRecord(1, 2, "second", "INFO", dt.datetime(2026, 1, 1, 0, 0, 1)),
+        ]
+    )
+    page.table.setSelectionMode(page.table.SelectionMode.MultiSelection)
+    page.table.selectRow(0)
+    page.table.selectRow(1)
+    page.delta()
+    assert "1.000000" in page.status.text()
