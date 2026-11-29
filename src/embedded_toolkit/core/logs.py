@@ -17,6 +17,8 @@ from embedded_toolkit.core.files import CancelledError, atomic_output
 
 LEVEL_PATTERN = re.compile(r"\b(DEBUG|INFO|WARN(?:ING)?|ERROR|FATAL|TRACE)\b", re.IGNORECASE)
 TIMESTAMP_PATTERN = re.compile(r"\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2}(?:[.,]\d{1,6})?")
+LOG_LEVELS = ("DEBUG", "INFO", "WARN", "ERROR", "FATAL", "TRACE", "UNKNOWN")
+MAX_REGEX_CHARS = 8192
 
 
 @dataclass(frozen=True)
@@ -69,19 +71,24 @@ class LogQuery:
             )
         if self.start and self.end and self.start > self.end:
             raise ValueError("Start timestamp exceeds end timestamp")
-        if self.pattern:
-            regex.compile(self.pattern)
-        if self.timestamp_pattern:
-            regex.compile(self.timestamp_pattern)
-        if self.level_pattern:
-            regex.compile(self.level_pattern)
+        for name in ("pattern", "timestamp_pattern", "level_pattern"):
+            expression = getattr(self, name)
+            if not isinstance(expression, str) or len(expression) > MAX_REGEX_CHARS:
+                raise ValueError(f"{name} must be text of at most {MAX_REGEX_CHARS} characters")
+            if expression:
+                try:
+                    regex.compile(expression)
+                except RecursionError as exc:
+                    raise ValueError(
+                        f"{name}: regex nesting exceeds the parser resource limit"
+                    ) from exc
         if not isinstance(self.level_aliases, dict) or len(self.level_aliases) > 128:
             raise ValueError("Level aliases must be a JSON object with at most 128 entries")
         if any(
             not isinstance(key, str)
             or not isinstance(value, str)
             or len(key) > 128
-            or value not in ("DEBUG", "INFO", "WARN", "ERROR", "FATAL", "TRACE", "UNKNOWN")
+            or value not in LOG_LEVELS
             for key, value in self.level_aliases.items()
         ):
             raise ValueError(
@@ -152,7 +159,9 @@ def parse_level(text: str, query: LogQuery | None = None) -> str:
         if match is None:
             return "UNKNOWN"
         value = match.group(1) if match.lastindex else match.group()
-        return query.level_aliases.get(value, value.upper().replace("WARNING", "WARN"))
+        level = query.level_aliases.get(value, value.upper().replace("WARNING", "WARN"))
+        # Never turn arbitrary captured log text into unbounded counter keys.
+        return level if level in LOG_LEVELS else "UNKNOWN"
     match = LEVEL_PATTERN.search(text)
     return match.group().upper().replace("WARNING", "WARN") if match else "UNKNOWN"
 
@@ -216,12 +225,19 @@ def iter_records(
             text = preview.decode(encoding, errors="replace").rstrip("\r\n")
             if start == 0:
                 text = text.removeprefix("\ufeff")
+            try:
+                level = parse_level(text, query)
+                timestamp = parse_timestamp(text, query)
+            except TimeoutError as exc:
+                raise TimeoutError(
+                    f"Log format regex timed out at record byte offset 0x{start:X}"
+                ) from exc
             yield LogRecord(
                 start,
                 stream.tell(),
                 text,
-                parse_level(text, query),
-                parse_timestamp(text, query),
+                level,
+                timestamp,
                 truncated,
                 complete,
             )
@@ -355,8 +371,15 @@ def scan_logs(
                 )
                 if query.levels and record.level not in query.levels:
                     matches = False
-                if compiled and not compiled.search(record.text, timeout=query.regex_timeout):
-                    matches = False
+                if compiled:
+                    try:
+                        regex_match = compiled.search(record.text, timeout=query.regex_timeout)
+                    except TimeoutError as exc:
+                        raise TimeoutError(
+                            f"Search regex timed out at record byte offset 0x{record.offset:X}"
+                        ) from exc
+                    if not regex_match:
+                        matches = False
                 if record.timestamp is not None:
                     if query.start and record.timestamp < query.start:
                         matches = False
