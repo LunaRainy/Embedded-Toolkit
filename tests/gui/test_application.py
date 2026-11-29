@@ -2,7 +2,7 @@ import pytest
 
 from embedded_toolkit import app as application
 from embedded_toolkit.app import MainWindow
-from embedded_toolkit.services.settings import SettingsStore
+from embedded_toolkit.services.settings import SettingsError, SettingsStore
 
 
 @pytest.mark.parametrize("language", ["zh_CN", "en"])
@@ -77,3 +77,21 @@ def test_settings_apply_reports_invalid_workspace_and_preserves_store(qtbot, tmp
         assert store.data["theme"] == "system"
         assert "modules" not in store.data
     window.close()
+
+
+def test_invalid_saved_workspace_enters_recovery_without_losing_original(qtbot, tmp_path):
+    store = SettingsStore(tmp_path / "settings.json")
+    store.data["modules"] = {"FlashPage": {"editor": {"version": 999}}}
+    store.save()
+    original = store.path.read_bytes()
+    store.load()
+    with pytest.raises(SettingsError, match="FlashPage.*state version"):
+        MainWindow(store)
+    with pytest.raises(SettingsError, match="Recover"):
+        store.save()
+    assert store.path.read_bytes() == original
+    backup = store.recover()
+    assert backup.read_bytes() == original
+    restored = MainWindow(store)
+    qtbot.addWidget(restored)
+    restored.close()

@@ -119,7 +119,12 @@ class MainWindow(QMainWindow):
         self.resize(1366, 850)
         common.LANGUAGE = store.data["language"]
         common.FILE_OPENED = store.add_recent
-        self._build()
+        try:
+            self._build()
+        except SettingsError:
+            self._shutdown_pages()
+            self.deleteLater()
+            raise
         geometry = store.data.get("geometry")
         if geometry:
             self.restoreGeometry(QByteArray.fromBase64(geometry.encode("ascii")))
@@ -210,7 +215,11 @@ class MainWindow(QMainWindow):
     def _restore_module_state(self) -> None:
         for key, page in self.pages.items():
             if hasattr(page, "load_state"):
-                page.load_state(self.store.data.get("modules", {}).get(key, {}))
+                try:
+                    page.load_state(self.store.data.get("modules", {}).get(key, {}))
+                except (ValueError, TypeError, OverflowError) as exc:
+                    self.store.error = f"{self.store.path}: {key}: {exc}"
+                    raise SettingsError(self.store.error) from exc
 
     def _save_module_state(self) -> None:
         values = dict(self.store.data.get("modules", {}))
@@ -327,25 +336,27 @@ def main() -> int:
     app.setStyle("Fusion")
     path = Path(QStandardPaths.writableLocation(QStandardPaths.StandardLocation.AppConfigLocation))
     store = SettingsStore(path / "settings.json")
-    try:
-        store.load()
-    except SettingsError as exc:
-        answer = QMessageBox.question(
-            None,
-            "配置文件损坏 / Damaged configuration",
-            f"{exc}\n保留损坏文件并恢复默认设置？\nKeep damaged file and restore defaults?",
-            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
-            QMessageBox.StandardButton.No,
-        )
-        if answer != QMessageBox.StandardButton.Yes:
-            return 1
+    while True:
         try:
-            store.recover()
-        except OSError as recovery_error:
-            QMessageBox.critical(None, "Configuration error", str(recovery_error))
-            return 1
-    apply_theme(app, store.data["theme"])
-    window = MainWindow(store)
+            store.load()
+            apply_theme(app, store.data["theme"])
+            window = MainWindow(store)
+            break
+        except SettingsError as exc:
+            answer = QMessageBox.question(
+                None,
+                "配置文件损坏 / Damaged configuration",
+                f"{exc}\n保留损坏文件并恢复默认设置？\nKeep damaged file and restore defaults?",
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                QMessageBox.StandardButton.No,
+            )
+            if answer != QMessageBox.StandardButton.Yes:
+                return 1
+            try:
+                store.recover()
+            except OSError as recovery_error:
+                QMessageBox.critical(None, "Configuration error", str(recovery_error))
+                return 1
     window.show()
     if "--smoke-test" in sys.argv:
         QTimer.singleShot(800, window.close)
