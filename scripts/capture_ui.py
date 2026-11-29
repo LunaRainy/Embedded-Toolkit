@@ -18,7 +18,7 @@ app.setStyle("Fusion")
 # installed fonts for screenshots only; no proprietary fonts enter the package.
 if sys.platform == "win32" and app.platformName() == "offscreen":
     font_dir = Path(os.environ.get("WINDIR", "C:/Windows")) / "Fonts"
-    for name in ("segoeui.ttf", "msyh.ttc", "consola.ttf"):
+    for name in ("segoeui.ttf", "msyh.ttc", "consola.ttf", "seguisym.ttf"):
         if (font_dir / name).exists():
             QFontDatabase.addApplicationFont(str(font_dir / name))
     app.setFont(QFont("Microsoft YaHei"))

@@ -1,0 +1,30 @@
+{
+  "reviewed_utc": "2026-11-29T14:44:02.766918+00:00",
+  "checks": {
+    "SERIAL_SOAK_60MIN": {
+      "verified": true,
+      "independently_generated_sha256": "764970c0b058a63650ac891f67d60c00e7f7e4132447dc7954379d1b03856f2d"
+    },
+    "SERIAL_GUI_SOAK": {
+      "verified": true,
+      "independently_generated_sha256": "847a207dc96834a7fd31c0dae533941f6dc2b53433ea3e94de9e99250a481e4c"
+    }
+  },
+  "source_files_and_classes_match_pre_run_fingerprints": true,
+  "source_file_sha256": {
+    "src/embedded_toolkit/app.py": "af7acd760834a5f9005b15cc8bba5c2fbdc5047a4412af1ec6214dcc743d4134",
+    "src/embedded_toolkit/ui/communication_pages.py": "6d7f5f82c848ad0ddb9ba69be55eb1ec878bb764708dde3f2a02b3f37b395444",
+    "src/embedded_toolkit/core/protocol.py": "57f7270d032f069d966c1ebe0a68640210b72ff5d60cd893fac6a0bd02d95bb0",
+    "src/embedded_toolkit/services/serial_service.py": "7f8e52a31039fd364fa6a587212abedd895d9c862cebfdc3871ffebece22e609",
+    "benchmarks/serial_gui_soak.py": "a53aba8a65b597ae02e8f039bfcc1ee16d3552a45ded4c5ec17f1feabd098650",
+    "benchmarks/serial_soak.py": "e493fb11fcea8c52c7a8426f39a55b60f600bf445b44abd71c1bc7e7e42b7db2",
+    "benchmarks/soak_support.py": "379dbb9c54ecd3217fe5d605f3c961f7671e02da5f27d8f80c31bd8e3500e250"
+  },
+  "source_class_sha256": {
+    "SerialService": "dff09a785498234bad25873dff488847048bf16911c3781b2ae8322e8d42062e",
+    "SerialPage": "d9668f1917c575365eeb6384f6d1f1d441acfdcd7b845dad27c4412d25c9e23f",
+    "ProtocolPage": "7f078d4b3f05dc6340aa70e757b3846064f71d57c056253da8f09d69ec5f21c9"
+  },
+  "scope": "Windows software-loopback serial service and actual offscreen GUI/protocol data path; not physical UART or a native desktop soak",
+  "subsequent_change": "The unrelated TaskPanel background-job lifetime was repaired after the long run. SerialService, SerialPage, ProtocolPage, app.py and core/protocol.py are unchanged. Final full tests and a separate short GUI check validate the new TaskPanel; the one-hour result applies to the unchanged serial/protocol path."
+}

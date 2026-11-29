@@ -1,0 +1,33 @@
+{
+  "recorded_utc": "2026-11-29T14:46:59.150989+00:00",
+  "artifacts": {
+    "Windows": {
+      "executable_sha256": "ccb28d93babf080c4706b17a0586404c8fc3d394a27a3d70de673ea5316364ec",
+      "build_source_commit": "47d194c11340234d7dc7df5161cf75a83d429bfb",
+      "pruned_component_count": 47,
+      "build_platform": "Windows-11-10.0.26200-SP0"
+    },
+    "Linux": {
+      "executable_sha256": "79b16cecb9aac6b58b38bb79201713424675050d55ba67d298f11666930fd306",
+      "build_source_commit": "47d194c11340234d7dc7df5161cf75a83d429bfb",
+      "pruned_component_count": 8,
+      "build_platform": "Linux-5.15.167.4-microsoft-standard-WSL2-x86_64-with-glibc2.35"
+    }
+  },
+  "startup_exit_codes": {
+    "Windows11_offscreen": 0,
+    "Ubuntu22_offscreen": 0,
+    "Ubuntu22_WSLg_X11": 0,
+    "Ubuntu24_isolated_offscreen": 0
+  },
+  "post_background_fix_gui_smoke": {
+    "passed": true,
+    "seconds": 10.011744099960197,
+    "bytes": 115200,
+    "frames": 3600
+  },
+  "limitations": [
+    "Ubuntu24 is isolated userspace under the WSL2 kernel, not a physical desktop.",
+    "Windows10, physical UART/USB and high-DPI transitions remain untested."
+  ]
+}

@@ -12,6 +12,10 @@ commit. Page inputs are disabled until completion so a worker cannot read a
 document while the GUI mutates it. Closing cancels active tasks and requires
 their completion before destroying widgets. Serial uses a separate bounded
 command queue, bounded display records and a dedicated I/O thread.
+Each task panel owns its pool and retains its runnable until the pool returns.
+Qt object cycles are collected on the GUI thread at task boundaries; automatic
+cyclic collection is paused while tasks run and its prior state is restored
+afterward. This avoids worker-thread allocations releasing GUI wrappers.
 
 `core/files.py` owns validated half-open ranges and atomic output files. A new
 output is committed with an exclusive hard link, avoiding concurrent overwrite;

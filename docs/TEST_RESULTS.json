@@ -1,7 +1,7 @@
 {
-  "recorded_utc": "2026-11-29T13:23:17.790131+00:00",
-  "source_commit": "38f98b6ad5632cfb5d63334eeb49485edf13cb59",
-  "application_python_tree_sha256_lf": "9558a7470b82779f2bf1137cdcb2f93bc6acd204a9e7d973a26d70d5cb94368b",
+  "recorded_utc": "2026-11-29T14:46:59.332559+00:00",
+  "source_commit": "47d194c11340234d7dc7df5161cf75a83d429bfb",
+  "application_python_tree_sha256_lf": "14e38ad2bb4f26863428feaab91eb3467f2b015d2b8c4880ce5a4ec349dbb4ab",
   "command": "python -m pytest --cov --cov-report=json --cov-report=term-missing -q",
   "coverage_scope": [
     "embedded_toolkit.core",
@@ -14,10 +14,10 @@
   },
   "platforms": {
     "Windows 11 x64": {
-      "passed": 707,
+      "passed": 715,
       "failed": 0,
       "skipped": 0,
-      "pytest_elapsed_seconds": 32.45,
+      "pytest_elapsed_seconds": 24.41,
       "core_line_percent": 97.84117193523515,
       "core_branch_percent": 95.26411657559198,
       "combined_percent": 97.0747562296858,
@@ -42,10 +42,10 @@
       "pyside6": "6.12.0"
     },
     "Ubuntu 22.04 WSL2 x64": {
-      "passed": 707,
+      "passed": 715,
       "failed": 0,
       "skipped": 0,
-      "pytest_elapsed_seconds": 34.4,
+      "pytest_elapsed_seconds": 34.43,
       "core_line_percent": 97.37856592135698,
       "core_branch_percent": 95.08196721311475,
       "combined_percent": 96.6955579631636,
@@ -77,13 +77,13 @@
       "qt_platform": "offscreen",
       "rootfs_source": "https://cdimage.ubuntu.com/ubuntu-base/releases/noble/release/ubuntu-base-24.04.5-base-amd64.tar.gz",
       "rootfs_sha256": "e77b6f10c2590cef872b33ee9f635a0e3fd1f57fb074c0e52b5c7f56147a0c86",
-      "git_head_at_report": "38f98b6ad5632cfb5d63334eeb49485edf13cb59",
-      "frozen_application_commit": "47864db",
+      "git_head_at_report": "47d194c11340234d7dc7df5161cf75a83d429bfb",
+      "frozen_application_commit": "47d194c",
       "command": "wsl.exe -d Ubuntu-22.04 -u root -- unshare --mount --pid --fork --propagation private bash <workspace>/work/ubuntu24/validate.sh tests",
-      "passed": 707,
+      "passed": 715,
       "failed": 0,
       "skipped": 0,
-      "pytest_elapsed_seconds": 33.8,
+      "pytest_elapsed_seconds": 34.31,
       "process_exit_code": 0,
       "core_line_percent": 97.37856592135698,
       "core_branch_percent": 95.08196721311475,
@@ -112,7 +112,7 @@
         "passed": true,
         "exit_code": 0,
         "qt_platform": "offscreen",
-        "exe_sha256": "89219eb1d673c114efe8901cd528034be5a4fa376e445124145b4e4518175f57",
+        "exe_sha256": "79b16cecb9aac6b58b38bb79201713424675050d55ba67d298f11666930fd306",
         "build_version": {
           "version": "0.1.0",
           "python": "3.12.13 (main, Jul 23 2026, 14:43:28) [Clang 22.1.3 ]",
@@ -129,22 +129,87 @@
             "charset-normalizer": "3.5.3",
             "PyInstaller": "6.22.3"
           },
-          "source_commit": "38f98b6ad5632cfb5d63334eeb49485edf13cb59"
+          "source_commit": "47d194c11340234d7dc7df5161cf75a83d429bfb"
         },
-        "command": "env -u LD_LIBRARY_PATH -u PYTHONPATH <workspace>/outputs/Embedded-Toolkit/dist/Linux/EmbeddedToolkit/EmbeddedToolkit --smoke-test",
         "external_ld_library_path_removed": true,
         "external_pythonpath_removed": true,
-        "runtime": "PyInstaller bundled runtime; normal system glibc dependency is Ubuntu24 glibc2.39",
-        "raw_output": "portable-smoke-current.log",
-        "reported_utc": "2026-11-29T13:21:13.058388+00:00"
+        "reported_utc": "2026-11-29T14:46:59.149979+00:00"
       },
       "limitations": [
         "This is Ubuntu24.04 userspace validation under the existing WSL2 kernel, not a standalone Ubuntu24.04 desktop installation.",
         "Qt GUI tests used offscreen mode; physical desktop/high-DPI/hardware serial tests were not executed."
       ],
       "initial_failed_attempt": "bootstrap.log preserves first 662-pass/5-failure run due read-only repo/work and Windows9p temporary-file semantics; final run uses native ext4 fixtures without modifying or skipping tests.",
-      "reported_utc": "2026-11-29T13:15:10.401905+00:00"
+      "reported_utc": "2026-11-29T14:40:40.442770+00:00",
+      "background_lifetime_regression": "A later Linux Qt/Shiboken deletion crash was reproduced with gdb. Runnables are retained until the pool returns; automatic cycle collection is paused during background tasks and restored after collection on the GUI thread. The final complete suite passes without skips."
     }
+  },
+  "visual_qa": {
+    "primary_captures_inspected": 20,
+    "unique_workspaces": 10,
+    "configurations": [
+      {
+        "language": "zh_CN",
+        "size": [
+          1366,
+          768
+        ]
+      },
+      {
+        "language": "en",
+        "size": [
+          1920,
+          1080
+        ]
+      }
+    ],
+    "rendering": "Windows Qt offscreen, own widget.grab only, fresh SettingsStore per language, system theme, DPR1.0",
+    "font_registration": {
+      "segoeui.ttf": 0,
+      "msyh.ttc": 1,
+      "consola.ttf": 2,
+      "seguisym.ttf": 3
+    },
+    "blocking_layout_defects": [],
+    "scroll_findings": [
+      {
+        "language": "zh_CN",
+        "page": "RegisterPage",
+        "vertical_max": 73,
+        "horizontal_max": 0,
+        "table_horizontal_max": 0
+      },
+      {
+        "language": "zh_CN",
+        "page": "ChecksumPage",
+        "vertical_max": 118,
+        "horizontal_max": 0,
+        "table_horizontal_max": 0
+      },
+      {
+        "language": "zh_CN",
+        "page": "FlashPage",
+        "vertical_max": 0,
+        "horizontal_max": 0,
+        "table_horizontal_max": 3
+      }
+    ],
+    "verified_scrolled_states": [
+      "zh_CN RegisterPage bottom: full results reachable",
+      "zh_CN ChecksumPage bottom: result/task cancel reachable",
+      "zh_CN FlashPage table right: firmware and fill columns reachable"
+    ],
+    "notes": [
+      "No primary page requires horizontal outer scrolling at either requested resolution.",
+      "English1920x1080 primary pages need no outer scrolling.",
+      "Flash descriptions elide within cells normally; editing and table horizontal scrolling remain available.",
+      "SegoeUISymbol was registered in the capture process in addition to SegoeUI/MicrosoftYaHei/Consolas so offscreen pagination glyphs render; no font files were copied or application source modified."
+    ],
+    "scope_limits": [
+      "Default page states and three scroll contexts only; not a complete nested-tab, real-file, physical-monitor or high-DPI transition regression.",
+      "No user screen was captured and no CUA API was used."
+    ],
+    "conclusion": "No blocking input or action-button accessibility issue found in the inspected configurations."
   },
   "limitations": [
     "Remote GitHub Actions was not run because no push was authorized.",

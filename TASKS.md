@@ -9,10 +9,12 @@
 - [x] Actual 1 GiB performance benchmark
 - [x] Windows portable distribution build and executable smoke test
 - [x] User/developer documentation and known limitations
-- [x] Windows and Ubuntu 22.04 (WSL): 707 tests and coverage gates
-- [x] Isolated Ubuntu 24.04.5 userspace: 707 tests and coverage gates
+- [x] Windows and Ubuntu 22.04 (WSL): 715 tests and coverage gates
+- [x] Isolated Ubuntu 24.04.5 userspace: 715 tests and coverage gates
 - [x] Ubuntu 22.04 native build and offscreen/X11 executable startup
 - [ ] Ubuntu 24.04 physical desktop and Windows 10 native desktop verification
-- [ ] Full 3600-second serial soak and physical device qualification
+- [x] Full 3600-second serial-service and GUI/protocol software-loopback verification
+- [ ] Physical serial device qualification
 - [ ] Remote GitHub Actions validation (no push authorized)
-- [ ] Final platform license inventory and release qualification
+- [x] Actual native-library inventory, notice hashes and unused-component packaging checks
+- [ ] Public release qualification and distributor license-obligation review
