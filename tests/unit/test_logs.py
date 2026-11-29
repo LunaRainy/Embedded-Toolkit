@@ -2,12 +2,14 @@ import datetime as dt
 import threading
 
 import pytest
+import regex
 
 from embedded_toolkit.core.files import CancelledError
 from embedded_toolkit.core.logs import (
     LogQuery,
     detect_encoding,
     iter_records,
+    parse_level,
     parse_timestamp,
     read_page,
     scan_logs,
@@ -235,3 +237,87 @@ def test_explicit_timezone_policy():
     ]:
         with pytest.raises(ValueError, match="timezone"):
             query.validate()
+
+
+@pytest.mark.parametrize("encoding", ["utf-8", "utf-16-le", "utf-16-be"])
+def test_full_record_keyword_search_crosses_chunks_and_casefolds(tmp_path, encoding):
+    path = tmp_path / "full.log"
+    unit = len("x".encode(encoding))
+    prefix_characters = (65536 * 5) // unit - 3
+    text = "INFO " + "x" * (prefix_characters - 5) + "StraßeNEEDLE" + "y" * 100000 + "tailend\n"
+    path.write_bytes(text.encode(encoding))
+    summary = scan_logs(path, LogQuery(keywords=("STRASSENEEDLE", "TAILEND")), encoding=encoding)
+    assert summary.matched == 1
+    assert summary.truncated_lines == 1
+    summary = scan_logs(
+        path, LogQuery(keywords=("missing", "needle"), operator="OR"), encoding=encoding
+    )
+    assert summary.matched == 1
+    summary = scan_logs(
+        path, LogQuery(keywords=("missing", "needle"), operator="AND"), encoding=encoding
+    )
+    assert summary.matched == 0
+
+
+def test_truncated_record_hash_uses_full_suffix(tmp_path):
+    path = tmp_path / "distinct.log"
+    prefix = b"INFO " + b"x" * 300000
+    path.write_bytes(prefix + b"first\n" + prefix + b"second\n" + prefix + b"first\n")
+    summary = scan_logs(path, LogQuery())
+    assert summary.total == 3
+    assert len(summary.repeats) == 1
+    assert summary.repeats[0][1] == 2
+
+
+def test_regex_long_record_explicit_limit_atomic_output(tmp_path):
+    path = tmp_path / "long.log"
+    path.write_bytes(b"INFO first\n" + b"x" * 300000 + b"needle\n")
+    output = tmp_path / "filtered.log"
+    output.write_bytes(b"keep existing")
+    with pytest.raises(ValueError, match="offset 0xB.*262144"):
+        scan_logs(path, LogQuery(pattern="needle"), output=output, overwrite=True)
+    assert output.read_bytes() == b"keep existing"
+
+
+@pytest.mark.parametrize(
+    "keywords", [("x",) * 129, ("x" * 4097,), tuple("x" * 1000 for _ in range(100)), (12,)]
+)
+def test_keyword_resource_bounds(keywords):
+    with pytest.raises(ValueError, match="Keywords"):
+        LogQuery(keywords=keywords).validate()
+
+
+def test_custom_level_schema_aliases_and_timeout(tmp_path):
+    path = tmp_path / "custom.log"
+    path.write_text("[E] driver failure\n[W] retry\n[I] connected\nplain line\n")
+    query = LogQuery(
+        level_pattern=r"\[([EWI])\]", level_aliases={"E": "ERROR", "W": "WARN", "I": "INFO"}
+    )
+    summary = scan_logs(path, query)
+    assert summary.levels == {"ERROR": 1, "WARN": 1, "INFO": 1, "UNKNOWN": 1}
+    assert parse_level("E", LogQuery(level_pattern="E", level_aliases={"E": "ERROR"})) == "ERROR"
+    for aliases in [[], {"E": "WRONG"}, {1: "ERROR"}, {"E": 12}]:
+        with pytest.raises(ValueError, match="aliases"):
+            LogQuery(level_aliases=aliases).validate()
+    with pytest.raises(regex.error):
+        LogQuery(level_pattern="[").validate()
+    path.write_text("a" * 50000 + "!\n")
+    with pytest.raises(TimeoutError):
+        scan_logs(path, LogQuery(level_pattern="(a+)+$", regex_timeout=0.001))
+
+
+def test_cancel_full_record_rescan(tmp_path, monkeypatch):
+    from embedded_toolkit.core import logs
+
+    path = tmp_path / "long.log"
+    path.write_bytes(b"x" * 400000)
+    event = threading.Event()
+    original = logs._inspect_full_record
+
+    def cancel_before_rescan(*args, **kwargs):
+        event.set()
+        return original(*args, **kwargs)
+
+    monkeypatch.setattr(logs, "_inspect_full_record", cancel_before_rescan)
+    with pytest.raises(CancelledError, match="Long log"):
+        scan_logs(path, LogQuery(keywords=("x",)), cancel=event)

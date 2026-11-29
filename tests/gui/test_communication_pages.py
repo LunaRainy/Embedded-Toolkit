@@ -66,6 +66,12 @@ def test_logs_page_scan_and_delta(qtbot, tmp_path):
     assert '"matched": 1' in page.statistics.toPlainText()
     page.load_state({"timestamp_pattern": "", "encoding": "utf-8"})
     assert page.save_state()["encoding"] == "utf-8"
+    page.level_pattern.setText(r"\[([EW])\]")
+    page.level_aliases.setText('{"E":"ERROR","W":"WARN"}')
+    assert page.query().level_aliases["E"] == "ERROR"
+    state = page.save_state()
+    page.load_state(state)
+    assert page.level_pattern.text() == r"\[([EW])\]"
     page.show_records(
         [
             LogRecord(0, 1, "first", "INFO", dt.datetime(2026, 1, 1)),

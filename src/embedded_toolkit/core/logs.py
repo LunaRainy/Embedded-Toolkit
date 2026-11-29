@@ -40,11 +40,21 @@ class LogQuery:
     end: dt.datetime | None = None
     timestamp_pattern: str = ""
     timestamp_format: str = "%Y-%m-%d %H:%M:%S"
+    level_pattern: str = ""
+    level_aliases: dict[str, str] = field(default_factory=dict)
     regex_timeout: float = 0.02
 
     def validate(self) -> None:
         if self.operator not in ("AND", "OR"):
             raise ValueError("Keyword operator must be AND or OR")
+        if (
+            len(self.keywords) > 128
+            or any(not isinstance(word, str) or len(word) > 4096 for word in self.keywords)
+            or sum(map(len, self.keywords)) > 65536
+        ):
+            raise ValueError(
+                "Keywords are limited to 128 entries, 4096 characters each, 65536 total"
+            )
         if not 0 < self.regex_timeout <= 1:
             raise ValueError("Regex timeout must be greater than 0 and at most 1 second")
         if any(
@@ -63,6 +73,20 @@ class LogQuery:
             regex.compile(self.pattern)
         if self.timestamp_pattern:
             regex.compile(self.timestamp_pattern)
+        if self.level_pattern:
+            regex.compile(self.level_pattern)
+        if not isinstance(self.level_aliases, dict) or len(self.level_aliases) > 128:
+            raise ValueError("Level aliases must be a JSON object with at most 128 entries")
+        if any(
+            not isinstance(key, str)
+            or not isinstance(value, str)
+            or len(key) > 128
+            or value not in ("DEBUG", "INFO", "WARN", "ERROR", "FATAL", "TRACE", "UNKNOWN")
+            for key, value in self.level_aliases.items()
+        ):
+            raise ValueError(
+                "Level aliases must map short string codes to standard uppercase levels"
+            )
 
 
 @dataclass
@@ -122,6 +146,26 @@ def parse_timestamp(text: str, query: LogQuery | None = None) -> dt.datetime | N
     return None
 
 
+def parse_level(text: str, query: LogQuery | None = None) -> str:
+    if query and query.level_pattern:
+        match = regex.search(query.level_pattern, text, timeout=query.regex_timeout)
+        if match is None:
+            return "UNKNOWN"
+        value = match.group(1) if match.lastindex else match.group()
+        return query.level_aliases.get(value, value.upper().replace("WARNING", "WARN"))
+    match = LEVEL_PATTERN.search(text)
+    return match.group().upper().replace("WARNING", "WARN") if match else "UNKNOWN"
+
+
+def _stream_encoding(path: str | Path, encoding: str) -> str:
+    encoding = codecs.lookup(encoding).name
+    if encoding in ("utf-16", "utf-32"):
+        encoding = detect_encoding(path)
+        if not encoding.startswith(("utf-16-", "utf-32-")):
+            raise ValueError("UTF-16/32 without an explicit endianness requires a BOM")
+    return encoding
+
+
 def iter_records(
     path: str | Path,
     encoding: str = "utf-8",
@@ -134,11 +178,7 @@ def iter_records(
         raise ValueError("Log offset is outside the file")
     if max_line_bytes <= 0:
         raise ValueError("Maximum preview line length must be positive")
-    encoding = codecs.lookup(encoding).name
-    if encoding in ("utf-16", "utf-32"):
-        encoding = detect_encoding(path)
-        if not encoding.startswith(("utf-16-", "utf-32-")):
-            raise ValueError("UTF-16/32 without an explicit endianness requires a BOM")
+    encoding = _stream_encoding(path, encoding)
     unit = 4 if encoding.startswith("utf-32-") else 2 if encoding.startswith("utf-16-") else 1
     delimiter = "\n".encode("utf-8" if encoding == "utf-8-sig" else encoding)
     if unit == 1 and delimiter != b"\n":
@@ -176,12 +216,11 @@ def iter_records(
             text = preview.decode(encoding, errors="replace").rstrip("\r\n")
             if start == 0:
                 text = text.removeprefix("\ufeff")
-            level = LEVEL_PATTERN.search(text)
             yield LogRecord(
                 start,
                 stream.tell(),
                 text,
-                level.group().upper().replace("WARNING", "WARN") if level else "UNKNOWN",
+                parse_level(text, query),
                 parse_timestamp(text, query),
                 truncated,
                 complete,
@@ -214,6 +253,38 @@ def timestamp_delta(first: LogRecord, second: LogRecord) -> float:
     return (second.timestamp - first.timestamp).total_seconds()
 
 
+def _inspect_full_record(
+    source,
+    record: LogRecord,
+    encoding: str,
+    keywords: tuple[str, ...],
+    cancel: threading.Event | None,
+) -> tuple[str, list[bool]]:
+    """Scan a long record without materializing it, including cross-chunk matches."""
+    source.seek(record.offset)
+    remaining = record.end - record.offset
+    digest = hashlib.sha256()
+    decoder = codecs.getincrementaldecoder(encoding)(errors="replace")
+    folded_words = [word.casefold() for word in keywords]
+    found = [not word for word in folded_words]
+    overlap = max((len(word) - 1 for word in folded_words), default=0)
+    tail = ""
+    while remaining:
+        if cancel and cancel.is_set():
+            raise CancelledError("Long log record scan cancelled")
+        block = source.read(min(remaining, 65536))
+        if not block:
+            raise OSError(f"Source log changed while scanning record at offset 0x{record.offset:X}")
+        remaining -= len(block)
+        digest.update(block)
+        text = tail + decoder.decode(block, final=remaining == 0).casefold()
+        for index, word in enumerate(folded_words):
+            if not found[index] and word in text:
+                found[index] = True
+        tail = text[-overlap:] if overlap else ""
+    return digest.hexdigest(), found
+
+
 def scan_logs(
     path: str | Path,
     query: LogQuery,
@@ -229,9 +300,10 @@ def scan_logs(
 
     Lines without recognized timestamps remain eligible under a time filter; the
     summary reports their count. Long lines are previewed with truncation but an
-    exported matching record retains its complete original bytes. Filtering and
-    statistics inspect the first 256 KiB of a long record, reported by
-    truncated_lines; callers must surface this limitation to the user.
+    exported matching record retains its complete original bytes. Keyword filters
+    and duplicate hashes inspect complete records. Arbitrary regex filtering of
+    a record exceeding 256 KiB fails explicitly. Timestamp/level recognition and
+    error grouping inspect its bounded prefix, reported by truncated_lines.
     """
     query.validate()
     if not 0 <= preview_limit <= 10000:
@@ -254,7 +326,20 @@ def scan_logs(
                 summary.unparsed_timestamps += int(record.timestamp is None)
                 summary.truncated_lines += int(record.truncated)
                 levels[record.level] += 1
-                digest = hashlib.sha256(record.text.encode("utf-8")).hexdigest()
+                if record.truncated and compiled:
+                    raise ValueError(
+                        f"Regex resource limit: record at offset 0x{record.offset:X} "
+                        "exceeds 262144 bytes. Use keyword filtering or split the record."
+                    )
+                if record.truncated:
+                    digest, keyword_matches = _inspect_full_record(
+                        original, record, _stream_encoding(source, encoding), query.keywords, cancel
+                    )
+                else:
+                    digest = hashlib.sha256(record.text.encode("utf-8")).hexdigest()
+                    keyword_matches = [
+                        word.casefold() in record.text.casefold() for word in query.keywords
+                    ]
                 if digest in repeats or len(repeats) < 50000:
                     repeats[digest] += 1
                     repeat_examples.setdefault(digest, record.text[:512])
@@ -265,9 +350,6 @@ def scan_logs(
                     key = re.sub(r"\d+", "#", record.text)[:512]
                     if key in errors or len(errors) < 50000:
                         errors[key] += 1
-                keyword_matches = [
-                    word.casefold() in record.text.casefold() for word in query.keywords
-                ]
                 matches = not keyword_matches or (
                     all(keyword_matches) if query.operator == "AND" else any(keyword_matches)
                 )

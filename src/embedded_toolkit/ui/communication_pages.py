@@ -729,6 +729,7 @@ class LogsPage(QWidget):
         self.page_history = [0]
         self.records = []
         self.highlight = ""
+        self.highlight_all = False
         layout = page_layout(
             self,
             tr("日志分析", "Log analyzer"),
@@ -777,6 +778,19 @@ class LogsPage(QWidget):
         for widget in [self.start_time, self.end_time, self.time_pattern, self.time_format]:
             times.addWidget(widget)
         filters.addRow(tr("时间", "Time"), times)
+        levels = QHBoxLayout()
+        self.level_pattern = QLineEdit()
+        self.level_pattern.setPlaceholderText(
+            tr(
+                "自定义等级正则，捕获组1；留空自动识别",
+                "Custom level regex, group 1; empty = automatic",
+            )
+        )
+        self.level_aliases = QLineEdit("{}")
+        self.level_aliases.setPlaceholderText('{"E":"ERROR","W":"WARN"}')
+        levels.addWidget(self.level_pattern, 1)
+        levels.addWidget(self.level_aliases, 1)
+        filters.addRow(tr("日志格式", "Log format"), levels)
         layout.addLayout(filters)
         buttons = QHBoxLayout()
         for text, handler in [
@@ -843,7 +857,11 @@ class LogsPage(QWidget):
                 ]
             ):
                 item = QTableWidgetItem(text)
-                if col == 3 and self.highlight and self.highlight.casefold() in text.casefold():
+                if col == 3 and (
+                    self.highlight_all
+                    or self.highlight
+                    and self.highlight.casefold() in text.casefold()
+                ):
                     item.setBackground(QColor("#c6a84d"))
                 self.table.setItem(row, col, item)
         self.status.setText(f"{len(records)} records · next offset 0x{self.next_offset:X}")
@@ -852,6 +870,7 @@ class LogsPage(QWidget):
         if not self.path or self.task.busy:
             return
         path = self.path
+        self.highlight_all = False
         try:
             encoding = self.effective_encoding()
         except Exception as exc:
@@ -894,6 +913,8 @@ class LogsPage(QWidget):
             end=dt.datetime.fromisoformat(self.end_time.text()) if self.end_time.text() else None,
             timestamp_pattern=self.time_pattern.text(),
             timestamp_format=self.time_format.text(),
+            level_pattern=self.level_pattern.text(),
+            level_aliases=json.loads(self.level_aliases.text()),
         )
 
     def scan(self, output: str | None = None) -> None:
@@ -906,6 +927,7 @@ class LogsPage(QWidget):
             encoding = self.effective_encoding()
             path = self.path
             self.highlight = query.keywords[0] if query.keywords else ""
+            self.highlight_all = bool(query.pattern)
 
             def show(summary):
                 self.show_records(summary.preview)
@@ -922,9 +944,9 @@ class LogsPage(QWidget):
                         self.status.text()
                         + " · "
                         + tr(
-                            "警告：超长记录仅搜索前256KiB，匹配后导出保留完整记录。",
-                            "Warning: long records search only their first 256 KiB; "
-                            "matched exports preserve the full record.",
+                            "超长记录关键词搜索完整内容；时间/等级仅识别前256KiB，预览已截断。",
+                            "Long records: full keyword search; timestamp/level use first "
+                            "256 KiB; preview is truncated.",
                         )
                     )
 
@@ -985,9 +1007,13 @@ class LogsPage(QWidget):
             "encoding": self.encoding.text(),
             "timestamp_pattern": self.time_pattern.text(),
             "timestamp_format": self.time_format.text(),
+            "level_pattern": self.level_pattern.text(),
+            "level_aliases": self.level_aliases.text(),
         }
 
     def load_state(self, state: dict) -> None:
         self.encoding.setText(str(state.get("encoding", "auto")))
         self.time_pattern.setText(str(state.get("timestamp_pattern", "")))
         self.time_format.setText(str(state.get("timestamp_format", "%Y-%m-%d %H:%M:%S")))
+        self.level_pattern.setText(str(state.get("level_pattern", "")))
+        self.level_aliases.setText(str(state.get("level_aliases", "{}")))
