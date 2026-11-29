@@ -356,7 +356,8 @@ def run_soak(seconds: float, baudrate: int, display_limit: int = 1000) -> dict:
             "heartbeat_p99_lag_seconds": percentile(0.99),
             "errors": errors,
             "limitations": [
-                "Software loopback and offscreen Qt only; physical UART/USB drivers are not tested.",
+                "Software loopback and offscreen Qt only; physical UART/USB drivers "
+                "are not tested.",
                 "A run shorter than 3600 seconds is not the one-hour acceptance run.",
                 "RSS and event-loop lag are sampled, not exact allocation or scheduling maxima.",
                 "Generated RX data/settings are temporary and removed after hash verification.",
