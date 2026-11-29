@@ -18,7 +18,7 @@ No commercial license is required for the open-source configurations used here.
 | PyInstaller | GPL-2.0-or-later with bootloader exception |
 
 The packaging script copies installed dependency license/notice files, Python's
-license, GNU LGPL/GPL texts, and 50 upstream Qt attribution pages as inert text
+license, GNU LGPL/GPL texts, and 51 upstream Qt attribution pages as inert text
 into `third-party-licenses/`. Sources are recorded in `Qt/SOURCES.txt`.
 The developer-only `scripts/refresh_qt_notices.py` refreshes these notices;
 the application never downloads notices or executes HTML. Qt's shared libraries

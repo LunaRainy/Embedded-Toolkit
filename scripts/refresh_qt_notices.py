@@ -64,7 +64,8 @@ def main():
     links = sorted(
         set(
             re.findall(
-                r'href="((?:qtcore|qtgui|qtwidgets|qtnetwork|qtsvg|qtprintsupport)-attribution-[^"#]+\.html)"',
+                r'href="((?:qtcore|qtgui|qtwidgets|qtnetwork|qtdbus|qtsvg|qtprintsupport)'
+                r'-attribution-[^"#]+\.html)"',
                 index,
             )
         )
@@ -76,7 +77,7 @@ def main():
     with ThreadPoolExecutor(max_workers=6) as pool:
         names = sorted(pool.map(save_notice, urls))
     (OUTPUT / "SOURCES.txt").write_text(
-        "Qt upstream notices retrieved for the Qt Core/Gui/Widgets/Network/Svg/PrintSupport "
+        "Qt upstream notices for the Qt Core/Gui/Widgets/Network/DBus/Svg/PrintSupport "
         "families. Some listed components may not be included in a specific native build.\n"
         "Review actual build libraries before public distribution.\n\n"
         + "\n".join(urls)
