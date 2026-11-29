@@ -108,3 +108,16 @@ def test_ambiguous_or_non_finite_settings_require_recovery(tmp_path, value):
         store.load()
     backup = store.recover()
     assert backup.read_text(encoding="utf-8") == value
+
+
+def test_compact_settings_that_cannot_be_saved_are_not_accepted(tmp_path):
+    path = tmp_path / "settings.json"
+    text = json.dumps({"extra": [0] * 700000}, separators=(",", ":"))
+    assert len(text) < 4 * 1024 * 1024
+    path.write_text(text, encoding="utf-8")
+    store = SettingsStore(path)
+    with pytest.raises(SettingsError, match="serialization"):
+        store.load()
+    assert "extra" not in store.data
+    backup = store.recover()
+    assert backup.read_text(encoding="utf-8") == text

@@ -1,5 +1,6 @@
 """Desktop application entry point and module navigation."""
 
+import copy
 import importlib
 import sys
 from collections.abc import Callable
@@ -212,10 +213,11 @@ class MainWindow(QMainWindow):
                 page.load_state(self.store.data.get("modules", {}).get(key, {}))
 
     def _save_module_state(self) -> None:
-        values = self.store.data.setdefault("modules", {})
+        values = dict(self.store.data.get("modules", {}))
         for key, page in self.pages.items():
             if hasattr(page, "save_state"):
                 values[key] = page.save_state()
+        self.store.data["modules"] = values
 
     def _toggle_sidebar(self) -> None:
         collapsed = self.sidebar.maximumWidth() == 76
@@ -257,13 +259,15 @@ class MainWindow(QMainWindow):
             )
             if answer != QMessageBox.StandardButton.Yes:
                 return
-        self._save_module_state()
-        self.store.data["theme"] = self.settings_page.theme.currentData()
-        self.store.data["language"] = language
-        self.store.data["serial"]["max_lines"] = self.settings_page.max_lines.value()
+        previous = copy.deepcopy(self.store.data)
         try:
+            self._save_module_state()
+            self.store.data["theme"] = self.settings_page.theme.currentData()
+            self.store.data["language"] = language
+            self.store.data["serial"]["max_lines"] = self.settings_page.max_lines.value()
             self.store.save()
-        except OSError as exc:
+        except (OSError, ValueError, RuntimeError) as exc:
+            self.store.data = previous
             error(self, exc)
             return
         apply_theme(QApplication.instance(), self.store.data["theme"])

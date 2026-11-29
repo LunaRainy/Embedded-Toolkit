@@ -92,7 +92,12 @@ class SettingsStore:
                 for command in commands
             ):
                 raise SettingsError("Saved serial commands require name/text/mode/ending strings")
-            self.data.update(value)
+            candidate = copy.deepcopy(DEFAULTS)
+            candidate.update(value)
+            # A compact file can expand beyond the persisted format's budget.
+            # Detect it before accepting settings that could never be saved.
+            dump_config_json(candidate)
+            self.data = candidate
             self.error = None
         except (OSError, ValueError) as exc:
             self.error = f"{self.path}: {exc}"

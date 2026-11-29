@@ -1,5 +1,6 @@
 import pytest
 
+from embedded_toolkit import app as application
 from embedded_toolkit.app import MainWindow
 from embedded_toolkit.services.settings import SettingsStore
 
@@ -51,4 +52,28 @@ def test_serial_protocol_signal_integration(qtbot, tmp_path):
     serial.received.emit(frame[3:] + frame)
     assert protocol.live_frames == 2
     assert protocol.parser.discarded == 0
+    window.close()
+
+
+def test_settings_apply_reports_invalid_workspace_and_preserves_store(qtbot, tmp_path, monkeypatch):
+    store = SettingsStore(tmp_path / "settings.json")
+    window = MainWindow(store)
+    qtbot.addWidget(window)
+    window.show()
+    store.save()
+    original = store.path.read_bytes()
+    messages = []
+    with monkeypatch.context() as patch:
+        patch.setattr(application, "error", lambda parent, exc: messages.append(str(exc)))
+        patch.setattr(
+            window.pages["FlashPage"],
+            "save_state",
+            lambda: (_ for _ in ()).throw(ValueError("Flash editor exceeds limit")),
+        )
+        window.settings_page.theme.setCurrentIndex(2)
+        window._apply_settings()
+        assert messages == ["Flash editor exceeds limit"]
+        assert store.path.read_bytes() == original
+        assert store.data["theme"] == "system"
+        assert "modules" not in store.data
     window.close()
