@@ -17,7 +17,7 @@ from embedded_toolkit import __version__  # noqa: E402
 
 def create_archive(output: Path, archive: Path) -> None:
     """Keep portable archives readable and executable without WSL's 0777 defaults."""
-    with zipfile.ZipFile(archive.with_suffix(".zip"), "w", zipfile.ZIP_DEFLATED) as bundle:
+    with zipfile.ZipFile(Path(str(archive) + ".zip"), "w", zipfile.ZIP_DEFLATED) as bundle:
         for path in sorted(output.rglob("*")):
             relative = str(path.relative_to(output.parent)).replace("\\", "/")
             info = zipfile.ZipInfo.from_file(path, relative, strict_timestamps=False)
