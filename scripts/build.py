@@ -32,6 +32,8 @@ def main() -> None:
             str(native_dist),
             "--workpath",
             str(ROOT / "build" / platform.system()),
+            "--specpath",
+            str(ROOT / "build" / platform.system()),
             "--paths",
             str(ROOT / "src"),
             "--hidden-import",

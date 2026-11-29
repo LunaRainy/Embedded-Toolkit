@@ -22,7 +22,9 @@ uv run --no-sync embedded-toolkit
 
 Alternatively, `python -m pip install -e ".[dev]"` followed by
 `python -m embedded_toolkit`. Linux needs Qt system libraries, for example
-`sudo apt install libegl1 libopengl0 libxkbcommon0 libdbus-1-3`.
+`sudo apt install libegl1 libopengl0 libxkbcommon0 libdbus-1-3 libxkbcommon-x11-0
+libxcb-cursor0 libxcb-icccm4 libxcb-util1 libxcb-image0 libxcb-keysyms1
+libxcb-render-util0 libxcb-shape0 libxcb-xkb1` (one shell command).
 
 For a portable distribution, extract the entire ZIP and start
 `EmbeddedToolkit/EmbeddedToolkit.exe` (Windows) or `EmbeddedToolkit/EmbeddedToolkit`
