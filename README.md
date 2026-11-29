@@ -36,13 +36,25 @@ For a portable distribution, extract the entire ZIP and start
 | --- | --- |
 | Serial terminal | Local ports, explicit `loop://` test backend, independent I/O thread, text/HEX, periodic/file send, commands, raw RX recording, reconnect |
 | Register editor | 8/16/32/64-bit editing, fields/templates, batch expressions, overlap rejection, C output and special-access safeguards |
-| Firmware analysis | BIN/Intel HEX/ELF32/64, hashes, sections/symbols, explicit addresses, sparse conversions and NOBITS handling |
+| Firmware analysis | BIN/Intel HEX/ELF32/64, streaming HEX, bounded ELF tables/decompression, hashes, sections/symbols, explicit addresses, sparse conversions and NOBITS handling |
 | Binary tools | Paged views, edits/fill/undo/redo, searches, chunked offset/address comparisons and reports |
 | CRC/checksums | Named standard variants, custom reflected/non-reflected CRCs, sums and hashes, streaming file ranges |
 | Data conversion | Integer representations, byte order, text/HEX/Base64, IEEE 754, bit operations, arrays and units |
-| Flash layout | Four explicit examples, editable JSON, proportional map, validation, transactional merge, readback and hashes |
+| Flash layout | Partition table and synchronized JSON, invalid-edit preservation, existing JSON compatibility, four examples, proportional map, validation, transactional merge, readback and hashes |
 | Protocol analysis | Fixed/length/delimiter frames, bounded stream parser, configurable fields/checksums, serial integration, Modbus response example |
-| Log analysis | Paged text, keyword/regex/time/level filters, statistics, full matching-record export and live tracking |
+| Log analysis | Paged text, keyword/regex/time/level filters, exact substring highlighting, statistics, full matching-record export, partial-line following and rename/replacement tracking |
+
+Flash calculations use the latest edited table or JSON; invalid input remains
+available and cannot silently fall back to an older layout. Log cells paint at
+most 8,192 characters with a preview marker. Copying selected records uses the
+retained model preview (up to 256 KiB of source bytes per record); export matching
+records for their complete original bytes. Following retains partial appended
+lines until completion and drains an old file before switching to its replacement.
+Files that appear and disappear entirely between polls cannot be recovered.
+
+Firmware parsing has explicit input, table, name and decompression budgets,
+separate from the image-export size limit. See [firmware resource limits](docs/FIRMWARE_LIMITS.md)
+and the [user guide](docs/USER_GUIDE.md) for editing, follow-mode and preview limits.
 
 ## Validate and build
 
