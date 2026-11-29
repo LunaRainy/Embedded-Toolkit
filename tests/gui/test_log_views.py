@@ -46,6 +46,11 @@ def test_delegate_utf16_ranges_and_plain_text(qtbot):
     delegate.set_query(LogQuery(keywords=("error", "<b>")))
     ranges = delegate.formats("🙂 error <b>unsafe</b>")
     assert [(item.start, item.length) for item in ranges] == [(3, 5), (9, 3)]
+    assert [(item.start, item.length) for item in delegate.formats("😀error")] == [(2, 5)]
+    delegate.set_query(LogQuery(keywords=("😀err", "ss")))
+    ranges = delegate.formats("😀error ß")
+    assert [(item.start, item.length) for item in ranges] == [(0, 5), (8, 1)]
+    delegate.set_query(LogQuery(keywords=("error", "<b>")))
     table.setItemDelegateForColumn(0, delegate)
     table.resize(500, 160)
     table.show()
