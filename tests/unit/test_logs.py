@@ -105,7 +105,7 @@ def test_empty_bad_encoding_and_bom(tmp_path):
     ],
 )
 def test_invalid_query(logfile, query):
-    with pytest.raises((ValueError, Exception)):
+    with pytest.raises((ValueError, regex.error)):
         scan_logs(logfile, query)
 
 
