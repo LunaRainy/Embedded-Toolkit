@@ -734,6 +734,7 @@ class LogsPage(QWidget):
         self.follower: LogFollower | None = None
         self._follow_signature = None
         self._replace_partial_record = False
+        self._partial_preview_offset: int | None = None
         self._highlight_error_shown = ""
         layout = page_layout(
             self,
@@ -864,6 +865,9 @@ class LogsPage(QWidget):
         path = choose_input(self, "Logs (*.txt *.log);;All files (*)")
         if path:
             self._close_follower()
+            self._partial_preview_offset = None
+            self.records = []
+            self.table.setRowCount(0)
             self.path = path
             self.file_label.setText(path)
             self.page_history = [0]
@@ -899,6 +903,9 @@ class LogsPage(QWidget):
 
         def show(value):
             records, self.next_offset = value
+            self._partial_preview_offset = (
+                records[-1].offset if records and not records[-1].complete else None
+            )
             self.show_records(records)
             self._close_follower()
 
@@ -956,6 +963,7 @@ class LogsPage(QWidget):
             self.log_delegate.set_query(query)
 
             def show(summary):
+                self._partial_preview_offset = None
                 self.show_records(summary.preview)
                 values = asdict(summary)
                 values.pop("preview")
@@ -1055,8 +1063,8 @@ class LogsPage(QWidget):
             if self.follower is None or signature != self._follow_signature:
                 offset = self.follower.offset if self.follower else self.next_offset
                 self._close_follower()
-                if self.records and not self.records[-1].complete:
-                    offset = self.records[-1].offset
+                if self._partial_preview_offset is not None:
+                    offset = self._partial_preview_offset
                     self._replace_partial_record = True
                 preference = self.encoding.text().strip()
                 encoding = "auto" if preference.lower() == "auto" else preference
@@ -1074,6 +1082,7 @@ class LogsPage(QWidget):
                     # contents stay in the source file and can be scanned/exported.
                     previous = self.records[:-1] if self._replace_partial_record else self.records
                     self._replace_partial_record = False
+                    self._partial_preview_offset = None
                     self.show_records((previous + batch.records)[-1000:])
                     self.table.scrollToBottom()
                 text = f"Follow raw · next=0x{batch.offset:X}, pending={batch.pending_bytes} B" + (
@@ -1089,8 +1098,8 @@ class LogsPage(QWidget):
 
     def start_following(self, enabled: bool) -> None:
         if enabled:
-            if self.records and not self.records[-1].complete:
-                self.next_offset = self.records[-1].offset
+            if self._partial_preview_offset is not None:
+                self.next_offset = self._partial_preview_offset
             self.status.setText(
                 tr(
                     "从当前偏移追踪原始记录；使用扫描执行过滤。",

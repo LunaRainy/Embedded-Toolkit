@@ -180,3 +180,30 @@ def test_log_scan_pauses_raw_follow(qtbot, tmp_path):
     assert page.follower is None
     assert [record.text for record in page.records] == ["ERROR needle"]
     page.shutdown()
+
+
+def test_log_follow_restart_after_finalizing_old_generation(qtbot, tmp_path):
+    source = tmp_path / "generation.log"
+    source.write_bytes(b"INFO " + b"x" * 200 + b"\nWARN old partial")
+    page = LogsPage()
+    qtbot.addWidget(page)
+    page.tail_timer.stop()
+    page.path = str(source)
+    page.tail.setChecked(True)
+    page.follow()
+    qtbot.waitUntil(lambda: not page.task.busy)
+    source.rename(tmp_path / "old-generation.log")
+    source.write_bytes(b"INFO new\n")
+    page.follow()
+    qtbot.waitUntil(lambda: not page.task.busy)
+    assert page.records[-1].text == "WARN old partial"
+    assert not page.records[-1].complete
+    assert page.next_offset == 0
+    page.tail.setChecked(False)
+    page.tail.setChecked(True)
+    page.follow()
+    qtbot.waitUntil(lambda: not page.task.busy)
+    assert page.tail.isChecked()
+    assert page.records[-1].text == "INFO new"
+    assert "WARN old partial" in [record.text for record in page.records]
+    page.shutdown()
