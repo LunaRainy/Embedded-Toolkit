@@ -10,18 +10,18 @@
   "measurements": [
     {
       "operation": "binary_page_at_1GiB_boundary",
-      "elapsed_seconds": 0.01117870002053678,
-      "baseline_rss_bytes": 31997952,
-      "peak_rss_bytes": 32141312,
-      "rss_increase_bytes": 143360,
+      "elapsed_seconds": 0.021097100048791617,
+      "baseline_rss_bytes": 31940608,
+      "peak_rss_bytes": 32088064,
+      "rss_increase_bytes": 147456,
       "result": 13146
     },
     {
       "operation": "binary_full_compare",
-      "elapsed_seconds": 1.1344842000398785,
-      "baseline_rss_bytes": 32124928,
-      "peak_rss_bytes": 36368384,
-      "rss_increase_bytes": 4243456,
+      "elapsed_seconds": 1.2424728999612853,
+      "baseline_rss_bytes": 32079872,
+      "peak_rss_bytes": 36311040,
+      "rss_increase_bytes": 4231168,
       "result": {
         "left_size": 1073741824,
         "right_size": 1073741824,
@@ -48,18 +48,18 @@
     },
     {
       "operation": "log_first_page",
-      "elapsed_seconds": 0.013974000001326203,
-      "baseline_rss_bytes": 33185792,
-      "peak_rss_bytes": 33402880,
-      "rss_increase_bytes": 217088,
+      "elapsed_seconds": 0.014771100017242134,
+      "baseline_rss_bytes": 33128448,
+      "peak_rss_bytes": 33255424,
+      "rss_increase_bytes": 126976,
       "result": 500
     },
     {
       "operation": "log_full_search",
-      "elapsed_seconds": 10.359216800017748,
-      "baseline_rss_bytes": 33398784,
-      "peak_rss_bytes": 33538048,
-      "rss_increase_bytes": 139264,
+      "elapsed_seconds": 10.822150800027885,
+      "baseline_rss_bytes": 33251328,
+      "peak_rss_bytes": 33394688,
+      "rss_increase_bytes": 143360,
       "result": {
         "total": 1048576,
         "matched": 1048576,

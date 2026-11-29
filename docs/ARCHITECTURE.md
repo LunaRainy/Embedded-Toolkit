@@ -25,11 +25,35 @@ bit recurrences and public `123456789` vectors as well as `zlib.crc32`.
 Register writes retain an explicit mask and separate field encoding; an absent
 original never becomes a fabricated full hardware value.
 
+Editable configurations use a shared strict JSON reader: bounded UTF-8 size and
+nesting, unique keys, finite numbers and valid Unicode scalars. Settings are
+validated before replacement; invalid saved workspace schemas enter the same
+explicit backup-and-recover flow as damaged JSON. Flash's table and JSON editor
+retain raw input and track the last edited source, so invalid edits cannot make
+an operation silently use a stale model.
+
 ELF exports use PT_LOAD `p_filesz` and explicitly selected physical/virtual
 addresses. `p_memsz` and SHT_NOBITS are memory metadata. Binary files use
 chunked reads and sparse in-memory edits. Comparisons aggregate runs with a
 bounded interval list and report truncation. Logs preserve byte offsets so
 matching full records can be exported without retaining the input in memory.
+HEX records are streamed into bounded contiguous chunks. ELF table counts,
+string sizes and compressed output are checked before materializing metadata;
+see [firmware budgets](FIRMWARE_LIMITS.md). Conversion verifies the parsed source
+version before writing and again before committing its output.
+
+Protocol delimiter scanning uses incremental KMP state. The list API rolls back
+on resource-budget failures; the iterator API supports bounded streaming and
+cancellation. Offline GUI previews have separate frame/text budgets. A live
+parsing error stops that parser visibly while the independent serial service
+continues receiving and recording when enabled. See [protocol budgets](PROTOCOL_LIMITS.md).
+
+Log following retains an open descriptor, observes file identity and drains the
+old generation before opening its replacement. Partial lines and per-generation
+encoding state survive polling boundaries. Bounded anchors detect truncation or
+regrowth; polling cannot recover generations created and deleted between polls.
+The highlighting delegate paints bounded plain text with exact UTF-16 spans;
+the model preview and raw-record export retain their separate size policies.
 
 Tests create fixtures in temporary directories, including ELF32/64 images,
 HEX records and synthetic serial backends. No proprietary firmware is shipped.
