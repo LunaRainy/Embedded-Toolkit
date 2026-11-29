@@ -1,3 +1,4 @@
+import gc
 import threading
 
 import pytest
@@ -109,3 +110,50 @@ def test_finished_signal_retains_worker_until_pool_has_returned(qtbot, monkeypat
     panel.run(lambda progress, cancel: "second", received.append)
     qtbot.waitUntil(lambda: not panel.busy)
     assert received == ["first", "second"]
+
+
+def test_overlapping_tasks_collect_qobject_cycles_on_gui_thread(qtbot):
+    first, second = TaskPanel(), TaskPanel()
+    qtbot.addWidget(first)
+    qtbot.addWidget(second)
+    releases = [threading.Event(), threading.Event()]
+    enabled = gc.isenabled()
+
+    def work(index, fail=False):
+        def run(progress, cancel):
+            assert not gc.isenabled()
+            releases[index].wait(5)
+            if fail:
+                raise ValueError("second failed")
+            return index
+
+        return run
+
+    first.run(work(0), lambda value: None)
+    second.run(work(1, True), lambda value: None)
+    try:
+        assert not gc.isenabled()
+        releases[0].set()
+        qtbot.waitUntil(lambda: not first.busy)
+        assert second.busy and not gc.isenabled()
+    finally:
+        releases[0].set()
+        releases[1].set()
+        qtbot.waitUntil(lambda: not first.busy and not second.busy)
+    assert "second failed" in second.message.text()
+    assert gc.isenabled() == enabled
+
+
+def test_failed_pool_start_restores_collection_and_controls(qtbot, monkeypatch):
+    panel = TaskPanel()
+    qtbot.addWidget(panel)
+    enabled = gc.isenabled()
+
+    def reject(worker):
+        raise RuntimeError("thread creation failed")
+
+    monkeypatch.setattr(panel.pool, "start", reject)
+    assert not panel.run(lambda progress, cancel: None, lambda value: None)
+    assert not panel.busy and panel.worker is None
+    assert gc.isenabled() == enabled
+    assert "thread creation failed" in panel.message.text()

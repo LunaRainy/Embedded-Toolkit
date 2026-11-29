@@ -1,5 +1,6 @@
 """Shared widgets. Worker callbacks never touch GUI objects."""
 
+import gc
 import threading
 from collections.abc import Callable
 from pathlib import Path
@@ -21,6 +22,27 @@ from PySide6.QtWidgets import (
 
 LANGUAGE = "zh_CN"
 FILE_OPENED: Callable[[str], None] | None = None
+_active_tasks = 0
+_restore_gc = False
+
+
+def _begin_task_collection() -> None:
+    """Collect QObject cycles on the GUI thread, never during worker allocation."""
+    global _active_tasks, _restore_gc
+    if not _active_tasks:
+        _restore_gc = gc.isenabled()
+        gc.collect()
+        gc.disable()
+    _active_tasks += 1
+
+
+def _end_task_collection() -> None:
+    global _active_tasks
+    _active_tasks -= 1
+    if not _active_tasks:
+        gc.collect()
+        if _restore_gc:
+            gc.enable()
 
 
 def tr(zh: str, en: str | None = None) -> str:
@@ -146,7 +168,13 @@ class TaskPanel(QWidget):
             ]
             for widget in self._disabled:
                 widget.setEnabled(False)
-        self.pool.start(self.worker)
+        _begin_task_collection()
+        try:
+            self.pool.start(self.worker)
+        except Exception as exc:
+            self._finished()
+            self.message.setText(f"{type(exc).__name__}: {exc}")
+            return False
         return True
 
     @Slot(object)
@@ -161,6 +189,8 @@ class TaskPanel(QWidget):
 
     @Slot()
     def _finished(self) -> None:
+        if not self.busy:
+            return
         # finished is emitted inside run(), before QThreadPool has unwound its
         # virtual call. Retain the runnable and busy state until that is done.
         if not self.pool.waitForDone(0):
@@ -173,6 +203,7 @@ class TaskPanel(QWidget):
         self._disabled = []
         self.result_callback = None
         self.worker = None
+        _end_task_collection()
 
 
 def page_layout(parent: QWidget, title: str, description: str = "") -> QVBoxLayout:
