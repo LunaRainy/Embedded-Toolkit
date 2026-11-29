@@ -5,7 +5,7 @@ import pytest
 
 from embedded_toolkit.core.files import CancelledError
 from embedded_toolkit.core.log_follow import LogFollower, file_identity
-from embedded_toolkit.core.logs import iter_records
+from embedded_toolkit.core.logs import LogQuery, iter_records
 
 
 def append(path, data):
@@ -65,6 +65,33 @@ def test_bom_implicit_endianness(tmp_path):
     path.write_text("INFO first\nWARN second\n", encoding="utf-16")
     with LogFollower(path, "utf-16") as follower:
         assert texts(follower.poll()) == ["INFO first", "WARN second"]
+
+
+def test_auto_encoding_per_generation_and_missing_path_gap(tmp_path):
+    path = tmp_path / "app.log"
+    path.write_text("INFO UTF8 中文\n", encoding="utf-8")
+    with LogFollower(path, "auto") as follower:
+        assert texts(follower.poll()) == ["INFO UTF8 中文"]
+        path.rename(tmp_path / "old.log")
+        assert not follower.poll().records
+        path.write_text("WARN UTF16 中文\n", encoding="utf-16")
+        assert texts(follower.poll()) == ["WARN UTF16 中文"]
+        assert follower.encoding.startswith("utf-16-")
+
+
+@pytest.mark.parametrize("encoding", ["utf-8-sig", "utf-16", "utf-32"])
+def test_auto_encoding_empty_file_then_bytewise_bom(tmp_path, encoding):
+    path = tmp_path / "app.log"
+    path.write_bytes(b"")
+    data = "INFO 中文\n".encode(encoding)
+    with LogFollower(path, "auto") as follower:
+        assert follower.poll().records == []
+        records = []
+        for byte in data:
+            append(path, bytes([byte]))
+            records.extend(follower.poll().records)
+        assert [record.text for record in records] == ["INFO 中文"]
+        assert follower.pending_bytes == 0
 
 
 def test_rotation_drains_renamed_descriptor_then_new_file(tmp_path):
@@ -208,6 +235,45 @@ def test_metadata_timeout_preserves_record_and_reports_offset(tmp_path, monkeypa
         assert texts(batch) == ["one"]
         assert batch.records[0].level == "UNKNOWN"
         assert "offset 0x0" in batch.events[0]
+
+
+def test_rotation_finalizes_dangling_code_unit_once(tmp_path):
+    path = tmp_path / "app.log"
+    path.write_bytes("old".encode("utf-16-le") + b"\xff")
+    with LogFollower(path, "utf-16-le") as follower:
+        assert follower.poll().pending_bytes == 7
+        path.rename(tmp_path / "old.log")
+        path.write_bytes("new\n".encode("utf-16-le"))
+        old = follower.poll()
+        assert texts(old) == ["old\ufffd"]
+        assert old.records[0].complete is False
+        assert old.records[0].end == 7
+        assert texts(follower.poll()) == ["new"]
+        assert not follower.poll().records
+
+
+def test_custom_metadata_matches_core_iterator(tmp_path):
+    path = tmp_path / "app.log"
+    path.write_text("[29/11/2026 12:34:56] E: issue\n", encoding="utf-8")
+    query = LogQuery(
+        timestamp_pattern=r"\[(.*?)\]",
+        timestamp_format="%d/%m/%Y %H:%M:%S",
+        level_pattern=r"\] ([A-Z]):",
+        level_aliases={"E": "ERROR"},
+    )
+    with LogFollower(path, query=query) as follower:
+        assert follower.poll().records == list(iter_records(path, query=query))
+
+
+def test_file_identity_fallback_for_filesystems_without_inode():
+    from types import SimpleNamespace
+
+    assert file_identity(SimpleNamespace(st_dev=1, st_ino=0, st_birthtime_ns=7, st_ctime_ns=9)) == (
+        1,
+        0,
+        7,
+    )
+    assert file_identity(SimpleNamespace(st_dev=1, st_ino=0, st_ctime_ns=9)) == (1, 0, 9)
 
 
 @pytest.mark.parametrize(

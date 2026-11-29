@@ -62,6 +62,19 @@ def test_delegate_utf16_ranges_and_plain_text(qtbot):
     assert delegate.last_error == ""
 
 
+def test_delegate_preserves_model_text_beyond_render_budget(qtbot):
+    table = QTableWidget(1, 1)
+    qtbot.addWidget(table)
+    text = "safe " * 3000 + "<script>literal</script>"
+    table.setItem(0, 0, QTableWidgetItem(text))
+    delegate = LogHighlightDelegate(table)
+    delegate.set_query(LogQuery(keywords=("safe",)))
+    table.setItemDelegate(delegate)
+    assert len(delegate.display_text(text)) < len(text)
+    assert delegate.display_text(text).endswith("[display preview]")
+    assert table.item(0, 0).text() == text
+
+
 def test_delegate_degrades_once_on_regex_timeout(qtbot):
     table = QTableWidget()
     qtbot.addWidget(table)

@@ -19,7 +19,7 @@ from embedded_toolkit.core.files import CancelledError
 from embedded_toolkit.core.logs import (
     LogQuery,
     LogRecord,
-    _stream_encoding,
+    detect_encoding_sample,
     parse_level,
     parse_timestamp,
 )
@@ -95,7 +95,8 @@ class LogFollower:
             raise ValueError("Log preview limit must be between 1 byte and 16 MiB")
         if offset < 0:
             raise ValueError("Initial log offset cannot be negative")
-        codecs.lookup(encoding)
+        if encoding != "auto":
+            codecs.lookup(encoding)
         if query:
             query.validate()
         self.path = Path(path)
@@ -116,6 +117,7 @@ class LogFollower:
         self._anchors: list[tuple[int, bytes]] = []
         self._unit = 1
         self._delimiter = b"\n"
+        self._encoding_pending = False
         self._closed = False
         self._reset_event: str | None = None
 
@@ -139,8 +141,32 @@ class LogFollower:
             self._file = None
         self._closed = True
 
-    def _configure_encoding(self) -> None:
-        self.encoding = _stream_encoding(self.path, self.requested_encoding)
+    def _configure_encoding(self, stream: BinaryIO) -> None:
+        encoding = (
+            "auto"
+            if self.requested_encoding == "auto"
+            else codecs.lookup(self.requested_encoding).name
+        )
+        if encoding in ("auto", "utf-16", "utf-32"):
+            position = stream.tell()
+            stream.seek(0)
+            sample = stream.read(65536)
+            stream.seek(position)
+            boms = (b"\xef\xbb\xbf", b"\xff\xfe", b"\xfe\xff", b"\xff\xfe\0\0", b"\0\0\xfe\xff")
+            self._encoding_pending = not sample or any(
+                len(sample) < len(bom) and bom.startswith(sample) for bom in boms
+            )
+            if self._encoding_pending:
+                # A newly rotated file may still be empty, or its BOM may be
+                # written in several calls. Retain bytes until detection is safe.
+                self.encoding = "utf-8"
+                return
+            detected = detect_encoding_sample(sample)
+            if encoding != "auto" and not detected.startswith(encoding + "-"):
+                raise ValueError("UTF-16/32 without an explicit endianness requires a BOM")
+            encoding = detected
+        self.encoding = encoding
+        self._encoding_pending = False
         self._unit = (
             4
             if self.encoding.startswith("utf-32-")
@@ -167,7 +193,7 @@ class LogFollower:
                 self._position = self._record_start = self._read_position = 0
             if self._position > stat.st_size:
                 raise ValueError("Initial log offset is outside the file")
-            self._configure_encoding()
+            self._configure_encoding(stream)
             stream.seek(self._position)
             self._file = stream
             self._identity = file_identity(stat)
@@ -288,7 +314,10 @@ class LogFollower:
             if cancel and cancel.is_set():
                 self._capture_anchors()
                 raise CancelledError("Log follow cancelled; completed records retained")
-            self._consume(limit)
+            if self._encoding_pending:
+                self._configure_encoding(self._file)
+            if not self._encoding_pending:
+                self._consume(limit)
             if len(self._ready) >= limit or consumed >= max_bytes:
                 break
             if self._reset_event:
