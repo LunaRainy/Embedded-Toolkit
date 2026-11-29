@@ -1,6 +1,12 @@
 import pytest
 
-from embedded_toolkit.core.logs import MAX_REGEX_CHARS, LogQuery, parse_level, scan_logs
+from embedded_toolkit.core.logs import (
+    MAX_REGEX_CHARS,
+    LogQuery,
+    detect_encoding_sample,
+    parse_level,
+    scan_logs,
+)
 
 
 @pytest.mark.parametrize("field", ["pattern", "timestamp_pattern", "level_pattern"])
@@ -44,3 +50,9 @@ def test_regex_parser_recursion_is_actionable(monkeypatch):
     monkeypatch.setattr(logs.regex, "compile", fail)
     with pytest.raises(ValueError, match="pattern.*nesting"):
         LogQuery(pattern="nested").validate()
+
+
+def test_retained_stream_encoding_sample_is_bounded():
+    assert detect_encoding_sample(b"\xff\xfe" + "test\n".encode("utf-16-le")) == "utf-16-le"
+    # A valid UTF-8 prefix stays valid when sampling splits a final multibyte character.
+    assert detect_encoding_sample(b"a" * 65535 + "🙂".encode()) == "utf-8"

@@ -111,7 +111,12 @@ class LogSummary:
 
 def detect_encoding(path: str | Path) -> str:
     with Path(path).open("rb") as stream:
-        sample = stream.read(65536)
+        return detect_encoding_sample(stream.read(65536))
+
+
+def detect_encoding_sample(sample: bytes) -> str:
+    """Identify a bounded sample, also usable with an already-retained file handle."""
+    sample = sample[:65536]
     if sample.startswith(b"\xef\xbb\xbf"):
         return "utf-8-sig"
     if sample.startswith(b"\xff\xfe\x00\x00"):
