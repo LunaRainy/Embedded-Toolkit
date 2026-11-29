@@ -1,0 +1,78 @@
+{
+  "records": [
+    {
+      "name": "OpenSSL-3.5.7-LICENSE.txt",
+      "url": "https://raw.githubusercontent.com/openssl/openssl/openssl-3.5.7/LICENSE.txt",
+      "platform": "common",
+      "file": "common/OpenSSL-3.5.7-LICENSE.txt"
+    },
+    {
+      "name": "libffi-3.4.6-LICENSE.txt",
+      "url": "https://raw.githubusercontent.com/libffi/libffi/v3.4.6/LICENSE",
+      "platform": "common",
+      "file": "Linux/libffi-3.4.6-LICENSE.txt"
+    },
+    {
+      "name": "liblzma-5.8.3-COPYING.0BSD.txt",
+      "url": "https://raw.githubusercontent.com/tukaani-project/xz/v5.8.3/COPYING.0BSD",
+      "platform": "common",
+      "file": "common/liblzma-5.8.3-COPYING.0BSD.txt"
+    },
+    {
+      "name": "zlib-1.3.2-LICENSE.txt",
+      "url": "https://raw.githubusercontent.com/madler/zlib/v1.3.2/LICENSE",
+      "platform": "common",
+      "file": "common/zlib-1.3.2-LICENSE.txt"
+    },
+    {
+      "name": "expat-2.8.2-COPYING.txt",
+      "url": "https://raw.githubusercontent.com/libexpat/libexpat/R_2_8_2/expat/COPYING",
+      "platform": "common",
+      "file": "Linux/expat-2.8.2-COPYING.txt"
+    },
+    {
+      "name": "ICU-73.2-LICENSE.txt",
+      "url": "https://raw.githubusercontent.com/unicode-org/icu/release-73-2/icu4c/LICENSE",
+      "platform": "Linux",
+      "file": "Linux/ICU-73.2-LICENSE.txt"
+    },
+    {
+      "name": "CPython-3.12.13-HACL-notice.txt",
+      "url": "https://raw.githubusercontent.com/python/cpython/v3.12.13/Modules/_hacl/Hacl_Hash_MD5.c",
+      "platform": "common",
+      "scope": "Original copyright/license source-header comment",
+      "file": "common/CPython-3.12.13-HACL-notice.txt"
+    },
+    {
+      "name": "CPython incorporated notices",
+      "file": "common/CPython-3.12.13-incorporated-notices.rst",
+      "url": "https://raw.githubusercontent.com/python/cpython/v3.12.13/Doc/license.rst",
+      "sections": [
+        "Mersenne Twister",
+        "SipHash24",
+        "strtod and dtoa",
+        "cfuhash",
+        "asyncio"
+      ]
+    },
+    {
+      "name": "Windows libmpdec 2.5.1",
+      "file": "Windows/libmpdec-2.5.1-notice.rst",
+      "url": "https://raw.githubusercontent.com/python/cpython/v3.12.13/Doc/license.rst",
+      "section": "libmpdec",
+      "version_evidence": "Actual Windows decimal.__libmpdec_version__"
+    },
+    {
+      "name": "Windows Expat 2.7.4",
+      "file": "Windows/expat-2.7.4-COPYING.txt",
+      "url": "https://raw.githubusercontent.com/libexpat/libexpat/R_2_7_4/expat/COPYING",
+      "version_evidence": "Actual Windows pyexpat.EXPAT_VERSION"
+    },
+    {
+      "name": "Windows libffi 3.4.2",
+      "file": "Windows/libffi-cpython-source-deps-16fad485-LICENSE.txt",
+      "url": "https://raw.githubusercontent.com/python/cpython-source-deps/16fad4855b3d8c03b5910e405ff3a04395b39a98/LICENSE",
+      "version_evidence": "PBS Windows build pins source-deps commit 16fad4855b3d8c03b5910e405ff3a04395b39a98; configure.ac AC_INIT=3.4.2"
+    }
+  ]
+}

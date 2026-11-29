@@ -1,0 +1,497 @@
+{
+  "scope": "Actual Windows native runtimes before explicit packaging prune; Qt metadata is separate",
+  "records": [
+    {
+      "binary": "api-ms-win-crt-runtime-l1-1-0.dll",
+      "build_source": "<tool-runtime>/dependencies/native/libheif/libheif/bin/api-ms-win-crt-runtime-l1-1-0.dll",
+      "file_resource_version": "10.0.26100.4654",
+      "sha256_before_prune": "72adc1b3677e0814d9c4ebf0964000e84bb2acf67336c8963061665e44f78029",
+      "notice_files": [],
+      "excluded_after_packaging_prune": true
+    },
+    {
+      "binary": "VCRUNTIME140.dll",
+      "build_source": "<python-runtime>/VCRUNTIME140.dll",
+      "file_resource_version": "14.44.35211.0",
+      "sha256_before_prune": "d5e4d9a3e835fa679450145d6a7d94e36573a509317111904d9b3712c30d9066",
+      "notice_files": [
+        "Windows/Microsoft-VC-Runtime-2015-2022-License.txt",
+        "../Python-LICENSE.txt"
+      ],
+      "excluded_after_packaging_prune": false
+    },
+    {
+      "binary": "api-ms-win-crt-math-l1-1-0.dll",
+      "build_source": "<tool-runtime>/dependencies/native/libheif/libheif/bin/api-ms-win-crt-math-l1-1-0.dll",
+      "file_resource_version": "10.0.26100.4654",
+      "sha256_before_prune": "d4fbcccbe29371cbce431e43b2eb4f7ba9a6f04a3d740a071f02457a505e9dc8",
+      "notice_files": [],
+      "excluded_after_packaging_prune": true
+    },
+    {
+      "binary": "api-ms-win-crt-stdio-l1-1-0.dll",
+      "build_source": "<tool-runtime>/dependencies/native/libheif/libheif/bin/api-ms-win-crt-stdio-l1-1-0.dll",
+      "file_resource_version": "10.0.26100.4654",
+      "sha256_before_prune": "900afc3989673c9bb1a687ed38c192f46db9e6ba6d11a668898a539e7fc23798",
+      "notice_files": [],
+      "excluded_after_packaging_prune": true
+    },
+    {
+      "binary": "api-ms-win-crt-convert-l1-1-0.dll",
+      "build_source": "<tool-runtime>/dependencies/native/libheif/libheif/bin/api-ms-win-crt-convert-l1-1-0.dll",
+      "file_resource_version": "10.0.26100.4654",
+      "sha256_before_prune": "8b94662429171019fcd63c70bbf2095a075170599704a5e7dcdbe3da13f3a429",
+      "notice_files": [],
+      "excluded_after_packaging_prune": true
+    },
+    {
+      "binary": "api-ms-win-crt-process-l1-1-0.dll",
+      "build_source": "<tool-runtime>/dependencies/native/jxrlib/jxrlib/bin/api-ms-win-crt-process-l1-1-0.dll",
+      "file_resource_version": "10.0.26100.4654",
+      "sha256_before_prune": "47c1935942e3ac0812e4dcf18c0e265e565f0194a3349111c299712f5565f7ac",
+      "notice_files": [],
+      "excluded_after_packaging_prune": true
+    },
+    {
+      "binary": "api-ms-win-crt-conio-l1-1-0.dll",
+      "build_source": "<tool-runtime>/dependencies/native/jxrlib/jxrlib/bin/api-ms-win-crt-conio-l1-1-0.dll",
+      "file_resource_version": "10.0.26100.4654",
+      "sha256_before_prune": "54ee5ec719a051496ff60aa00dbeaa94b9a7d2cdac27fe9b7317f1a666b6a2aa",
+      "notice_files": [],
+      "excluded_after_packaging_prune": true
+    },
+    {
+      "binary": "api-ms-win-crt-locale-l1-1-0.dll",
+      "build_source": "<tool-runtime>/dependencies/native/libheif/libheif/bin/api-ms-win-crt-locale-l1-1-0.dll",
+      "file_resource_version": "10.0.26100.4654",
+      "sha256_before_prune": "6c68648e524187e03c4ad9aaa4a99113c6ee9f29fb39cc0ed93f951975138e63",
+      "notice_files": [],
+      "excluded_after_packaging_prune": true
+    },
+    {
+      "binary": "api-ms-win-crt-string-l1-1-0.dll",
+      "build_source": "<tool-runtime>/dependencies/native/libheif/libheif/bin/api-ms-win-crt-string-l1-1-0.dll",
+      "file_resource_version": "10.0.26100.4654",
+      "sha256_before_prune": "fcf12466cc12fd3b73611fc0763a5a1f9d44e90349513c34a0c83b0f36421793",
+      "notice_files": [],
+      "excluded_after_packaging_prune": true
+    },
+    {
+      "binary": "api-ms-win-crt-time-l1-1-0.dll",
+      "build_source": "<tool-runtime>/dependencies/native/libheif/libheif/bin/api-ms-win-crt-time-l1-1-0.dll",
+      "file_resource_version": "10.0.26100.4654",
+      "sha256_before_prune": "886e57c4a6adb299b38f02945369f590a67da4e79a798359fc60aaa067212d7c",
+      "notice_files": [],
+      "excluded_after_packaging_prune": true
+    },
+    {
+      "binary": "api-ms-win-crt-environment-l1-1-0.dll",
+      "build_source": "<tool-runtime>/dependencies/native/libheif/libheif/bin/api-ms-win-crt-environment-l1-1-0.dll",
+      "file_resource_version": "10.0.26100.4654",
+      "sha256_before_prune": "39e5929593709e8af3bc9e0a75ec1155778d6f4a247f4cdfc58928ad6db88434",
+      "notice_files": [],
+      "excluded_after_packaging_prune": true
+    },
+    {
+      "binary": "api-ms-win-crt-filesystem-l1-1-0.dll",
+      "build_source": "<tool-runtime>/dependencies/native/libheif/libheif/bin/api-ms-win-crt-filesystem-l1-1-0.dll",
+      "file_resource_version": "10.0.26100.4654",
+      "sha256_before_prune": "5a8ecebac32edf4e1f3c5c6c1c8ea1a1add6cda4f9c9cb26f752fb295bea6865",
+      "notice_files": [],
+      "excluded_after_packaging_prune": true
+    },
+    {
+      "binary": "api-ms-win-crt-heap-l1-1-0.dll",
+      "build_source": "<tool-runtime>/dependencies/native/libheif/libheif/bin/api-ms-win-crt-heap-l1-1-0.dll",
+      "file_resource_version": "10.0.26100.4654",
+      "sha256_before_prune": "c71080cbcb43bf1f8f3e391deb12a582eb0abefc80946f340675a2c616e4feb4",
+      "notice_files": [],
+      "excluded_after_packaging_prune": true
+    },
+    {
+      "binary": "shiboken6/MSVCP140.dll",
+      "build_source": "<repository>/.venv/Lib/site-packages/shiboken6/MSVCP140.dll",
+      "file_resource_version": "14.44.35211.0",
+      "sha256_before_prune": "1ba4d7c0a95d375da138a057a57593b33510ad5bda6c5e2686afd68faa5b4231",
+      "notice_files": [
+        "Windows/Microsoft-VC-Runtime-2015-2022-License.txt",
+        "../Python-LICENSE.txt"
+      ],
+      "excluded_after_packaging_prune": false
+    },
+    {
+      "binary": "VCRUNTIME140_1.dll",
+      "build_source": "<python-runtime>/VCRUNTIME140_1.dll",
+      "file_resource_version": "14.44.35211.0",
+      "sha256_before_prune": "1f2d41c4aa5db0bc33ebf7b66d72943a817d7ce6cbe880502a9403823633093f",
+      "notice_files": [
+        "Windows/Microsoft-VC-Runtime-2015-2022-License.txt",
+        "../Python-LICENSE.txt"
+      ],
+      "excluded_after_packaging_prune": false
+    },
+    {
+      "binary": "api-ms-win-crt-utility-l1-1-0.dll",
+      "build_source": "<tool-runtime>/dependencies/native/libheif/libheif/bin/api-ms-win-crt-utility-l1-1-0.dll",
+      "file_resource_version": "10.0.26100.4654",
+      "sha256_before_prune": "5f8f26b216ade615b67a41f6fbbb910972fc6153315a65bb8f09912be50215b1",
+      "notice_files": [],
+      "excluded_after_packaging_prune": true
+    },
+    {
+      "binary": "libcrypto-3-x64.dll",
+      "build_source": "<python-runtime>/DLLs/libcrypto-3-x64.dll",
+      "file_resource_version": "3.5.7.0",
+      "sha256_before_prune": "cb14261873bf7ab37f8c4d9f97807a498976f7b1b40d7d38190976d231e48e85",
+      "notice_files": [
+        "common/OpenSSL-3.5.7-LICENSE.txt"
+      ],
+      "excluded_after_packaging_prune": false
+    },
+    {
+      "binary": "libssl-3-x64.dll",
+      "build_source": "<python-runtime>/DLLs/libssl-3-x64.dll",
+      "file_resource_version": "3.5.7.0",
+      "sha256_before_prune": "c39010383546a725dfcb1b9c1066a3dd5811367069a97f777ce7507dec4d67d0",
+      "notice_files": [
+        "common/OpenSSL-3.5.7-LICENSE.txt"
+      ],
+      "excluded_after_packaging_prune": false
+    },
+    {
+      "binary": "libffi-8.dll",
+      "build_source": "<python-runtime>/DLLs/libffi-8.dll",
+      "file_resource_version": null,
+      "sha256_before_prune": "0761840e64a4fe284f123eaa53039b4b3d318cadb05e56848a8224a2a46881e2",
+      "notice_files": [
+        "Windows/libffi-cpython-source-deps-16fad485-LICENSE.txt"
+      ],
+      "excluded_after_packaging_prune": false
+    },
+    {
+      "binary": "PySide6/VCRUNTIME140.dll",
+      "build_source": "<repository>/.venv/Lib/site-packages/PySide6/VCRUNTIME140.dll",
+      "file_resource_version": "14.44.35211.0",
+      "sha256_before_prune": "a36e0cb185eb89533ed96d4568138f86a1315756a8b2644c5963a8ce23e32101",
+      "notice_files": [
+        "Windows/Microsoft-VC-Runtime-2015-2022-License.txt",
+        "../Python-LICENSE.txt"
+      ],
+      "excluded_after_packaging_prune": false
+    },
+    {
+      "binary": "PySide6/VCRUNTIME140_1.dll",
+      "build_source": "<repository>/.venv/Lib/site-packages/PySide6/VCRUNTIME140_1.dll",
+      "file_resource_version": "14.44.35211.0",
+      "sha256_before_prune": "302b1e160e858602490a55e32ae2e29ddfc0bec2a188e19550cb655cdaa58f9c",
+      "notice_files": [
+        "Windows/Microsoft-VC-Runtime-2015-2022-License.txt",
+        "../Python-LICENSE.txt"
+      ],
+      "excluded_after_packaging_prune": false
+    },
+    {
+      "binary": "PySide6/MSVCP140.dll",
+      "build_source": "<repository>/.venv/Lib/site-packages/PySide6/MSVCP140.dll",
+      "file_resource_version": "14.44.35211.0",
+      "sha256_before_prune": "f6f1d55bfd64027820ddce48f9cd8cf46d53bfa34047e6acf4ef348d492a05cb",
+      "notice_files": [
+        "Windows/Microsoft-VC-Runtime-2015-2022-License.txt",
+        "../Python-LICENSE.txt"
+      ],
+      "excluded_after_packaging_prune": false
+    },
+    {
+      "binary": "shiboken6/VCRUNTIME140.dll",
+      "build_source": "<repository>/.venv/Lib/site-packages/shiboken6/VCRUNTIME140.dll",
+      "file_resource_version": "14.44.35211.0",
+      "sha256_before_prune": "e7be9112ee9a5b9f44b44bff24cb761cca9b1ed7550b612f77b70edfcf5fdabf",
+      "notice_files": [
+        "Windows/Microsoft-VC-Runtime-2015-2022-License.txt",
+        "../Python-LICENSE.txt"
+      ],
+      "excluded_after_packaging_prune": false
+    },
+    {
+      "binary": "shiboken6/VCRUNTIME140_1.dll",
+      "build_source": "<repository>/.venv/Lib/site-packages/shiboken6/VCRUNTIME140_1.dll",
+      "file_resource_version": "14.44.35211.0",
+      "sha256_before_prune": "f02cd4a862b85a9a3153d27e15e5a213f5df8e3d77004ed2e87b8a7e8873d97c",
+      "notice_files": [
+        "Windows/Microsoft-VC-Runtime-2015-2022-License.txt",
+        "../Python-LICENSE.txt"
+      ],
+      "excluded_after_packaging_prune": false
+    },
+    {
+      "binary": "PySide6/MSVCP140_2.dll",
+      "build_source": "<repository>/.venv/Lib/site-packages/PySide6/MSVCP140_2.dll",
+      "file_resource_version": "14.44.35211.0",
+      "sha256_before_prune": "6a72ed8a87eae1671640bd1ca98eccb989f1772ae46ab84594e385bf6d4ac4fb",
+      "notice_files": [
+        "Windows/Microsoft-VC-Runtime-2015-2022-License.txt",
+        "../Python-LICENSE.txt"
+      ],
+      "excluded_after_packaging_prune": false
+    },
+    {
+      "binary": "ucrtbase.dll",
+      "build_source": "<tool-runtime>/dependencies/native/libheif/libheif/bin/ucrtbase.dll",
+      "file_resource_version": "10.0.26100.4654",
+      "sha256_before_prune": "3239227d27667ba20d10a880751924e5719de0078f9fce232d149d383f7681f6",
+      "notice_files": [],
+      "excluded_after_packaging_prune": true
+    },
+    {
+      "binary": "PySide6/MSVCP140_1.dll",
+      "build_source": "<repository>/.venv/Lib/site-packages/PySide6/MSVCP140_1.dll",
+      "file_resource_version": "14.44.35211.0",
+      "sha256_before_prune": "2be87527c41e1ba8aff48e326e0adcd4743516e0bbcc9304986c726e27de6aca",
+      "notice_files": [
+        "Windows/Microsoft-VC-Runtime-2015-2022-License.txt",
+        "../Python-LICENSE.txt"
+      ],
+      "excluded_after_packaging_prune": false
+    },
+    {
+      "binary": "api-ms-win-core-synch-l1-2-0.dll",
+      "build_source": "<tool-runtime>/dependencies/native/libheif/libheif/bin/api-ms-win-core-synch-l1-2-0.dll",
+      "file_resource_version": "10.0.26100.4654",
+      "sha256_before_prune": "f6482bbec5612c39ecb4822787a333f2b7570f7a5f922a4059be41ba957bb372",
+      "notice_files": [],
+      "excluded_after_packaging_prune": true
+    },
+    {
+      "binary": "api-ms-win-core-libraryloader-l1-1-0.dll",
+      "build_source": "<tool-runtime>/dependencies/native/libheif/libheif/bin/api-ms-win-core-libraryloader-l1-1-0.dll",
+      "file_resource_version": "10.0.26100.4654",
+      "sha256_before_prune": "48786fb88b001dcd1f63acea903d3ca9cc0b3060d5a325e3f2f3cbc3bfd53166",
+      "notice_files": [],
+      "excluded_after_packaging_prune": true
+    },
+    {
+      "binary": "api-ms-win-core-sysinfo-l1-1-0.dll",
+      "build_source": "<tool-runtime>/dependencies/native/libheif/libheif/bin/api-ms-win-core-sysinfo-l1-1-0.dll",
+      "file_resource_version": "10.0.26100.4654",
+      "sha256_before_prune": "272d02765fdd3582618236c2d309abba069642f9bc1062ede069d0c144e17007",
+      "notice_files": [],
+      "excluded_after_packaging_prune": true
+    },
+    {
+      "binary": "api-ms-win-core-console-l1-1-0.dll",
+      "build_source": "<tool-runtime>/dependencies/native/libheif/libheif/bin/api-ms-win-core-console-l1-1-0.dll",
+      "file_resource_version": "10.0.26100.4654",
+      "sha256_before_prune": "015bd08815c7b934a8952c3a7578e9ce59f21136e8a880d42bbd414bec2c6058",
+      "notice_files": [],
+      "excluded_after_packaging_prune": true
+    },
+    {
+      "binary": "api-ms-win-core-timezone-l1-1-0.dll",
+      "build_source": "<tool-runtime>/dependencies/native/libheif/libheif/bin/api-ms-win-core-timezone-l1-1-0.dll",
+      "file_resource_version": "10.0.26100.4654",
+      "sha256_before_prune": "ff35de6c03812b332e140f17dade25c5dd4775156da9eeb1eaae3fddd27236ec",
+      "notice_files": [],
+      "excluded_after_packaging_prune": true
+    },
+    {
+      "binary": "api-ms-win-core-rtlsupport-l1-1-0.dll",
+      "build_source": "<tool-runtime>/dependencies/native/libheif/libheif/bin/api-ms-win-core-rtlsupport-l1-1-0.dll",
+      "file_resource_version": "10.0.26100.4654",
+      "sha256_before_prune": "9746d8930704153578a628c010638a5f818ffe5a927e25591b108e256dc6afca",
+      "notice_files": [],
+      "excluded_after_packaging_prune": true
+    },
+    {
+      "binary": "api-ms-win-core-file-l2-1-0.dll",
+      "build_source": "<tool-runtime>/dependencies/native/libheif/libheif/bin/api-ms-win-core-file-l2-1-0.dll",
+      "file_resource_version": "10.0.26100.4654",
+      "sha256_before_prune": "914bf26a298713119477ea0a8e7bd43171b91344ebe24fb47ad77c49686e3d87",
+      "notice_files": [],
+      "excluded_after_packaging_prune": true
+    },
+    {
+      "binary": "api-ms-win-core-kernel32-legacy-l1-1-1.dll",
+      "build_source": "<tool-runtime>/dependencies/native/libheif/libheif/bin/api-ms-win-core-kernel32-legacy-l1-1-1.dll",
+      "file_resource_version": "10.0.26100.4654",
+      "sha256_before_prune": "5200b16cb2ddc61cfc07373a9a84aa85a3ab50806ca96c879c883275832944c1",
+      "notice_files": [],
+      "excluded_after_packaging_prune": true
+    },
+    {
+      "binary": "api-ms-win-core-synch-l1-1-0.dll",
+      "build_source": "<tool-runtime>/dependencies/native/libheif/libheif/bin/api-ms-win-core-synch-l1-1-0.dll",
+      "file_resource_version": "10.0.26100.4654",
+      "sha256_before_prune": "56d9d62ca5dba79a6581b8d574a7d8b2a64a5ecb71e47dcf06ed0285708b1859",
+      "notice_files": [],
+      "excluded_after_packaging_prune": true
+    },
+    {
+      "binary": "api-ms-win-core-datetime-l1-1-0.dll",
+      "build_source": "<tool-runtime>/dependencies/native/libheif/libheif/bin/api-ms-win-core-datetime-l1-1-0.dll",
+      "file_resource_version": "10.0.26100.4654",
+      "sha256_before_prune": "5534812cdbdae94ba45cb216e5eb9af686b853948df54365103555abbbaf9d9a",
+      "notice_files": [],
+      "excluded_after_packaging_prune": true
+    },
+    {
+      "binary": "api-ms-win-core-processenvironment-l1-1-0.dll",
+      "build_source": "<tool-runtime>/dependencies/native/libheif/libheif/bin/api-ms-win-core-processenvironment-l1-1-0.dll",
+      "file_resource_version": "10.0.26100.4654",
+      "sha256_before_prune": "8bc7c10b1851aea644e9c9f381cdb935e091fee6b0be3d3aedc6fffaac96adb7",
+      "notice_files": [],
+      "excluded_after_packaging_prune": true
+    },
+    {
+      "binary": "api-ms-win-core-memory-l1-1-0.dll",
+      "build_source": "<tool-runtime>/dependencies/native/libheif/libheif/bin/api-ms-win-core-memory-l1-1-0.dll",
+      "file_resource_version": "10.0.26100.4654",
+      "sha256_before_prune": "3a6cbc524c99e1cd80d5368f5601402a37ad602528b1ab628093573ef638eb3b",
+      "notice_files": [],
+      "excluded_after_packaging_prune": true
+    },
+    {
+      "binary": "api-ms-win-core-processthreads-l1-1-1.dll",
+      "build_source": "<tool-runtime>/dependencies/native/libheif/libheif/bin/api-ms-win-core-processthreads-l1-1-1.dll",
+      "file_resource_version": "10.0.26100.4654",
+      "sha256_before_prune": "f5e676713340f73a03a3d41a6ec9883b431da7d16c7f07bd0a920fb80e6c0753",
+      "notice_files": [],
+      "excluded_after_packaging_prune": true
+    },
+    {
+      "binary": "api-ms-win-core-handle-l1-1-0.dll",
+      "build_source": "<tool-runtime>/dependencies/native/libheif/libheif/bin/api-ms-win-core-handle-l1-1-0.dll",
+      "file_resource_version": "10.0.26100.4654",
+      "sha256_before_prune": "ab5489955e371b15f77906c08ec3c7affe2c7a46a08c514ca628768b4478974b",
+      "notice_files": [],
+      "excluded_after_packaging_prune": true
+    },
+    {
+      "binary": "api-ms-win-core-util-l1-1-0.dll",
+      "build_source": "<tool-runtime>/dependencies/native/libheif/libheif/bin/api-ms-win-core-util-l1-1-0.dll",
+      "file_resource_version": "10.0.26100.4654",
+      "sha256_before_prune": "191ef3e98641a57296f19d572d8eb62489470ff1ef6030d136af170c2f835173",
+      "notice_files": [],
+      "excluded_after_packaging_prune": true
+    },
+    {
+      "binary": "api-ms-win-core-namedpipe-l1-1-0.dll",
+      "build_source": "<tool-runtime>/dependencies/native/libheif/libheif/bin/api-ms-win-core-namedpipe-l1-1-0.dll",
+      "file_resource_version": "10.0.26100.4654",
+      "sha256_before_prune": "97145ef89c44949fcf0f04ac834a8bc7d687ef49ee73ae9fc32f3c11136b7201",
+      "notice_files": [],
+      "excluded_after_packaging_prune": true
+    },
+    {
+      "binary": "api-ms-win-core-string-l1-1-0.dll",
+      "build_source": "<tool-runtime>/dependencies/native/libheif/libheif/bin/api-ms-win-core-string-l1-1-0.dll",
+      "file_resource_version": "10.0.26100.4654",
+      "sha256_before_prune": "7c53ae24c982d16ffd1bf7f918d115b11b7f30e57bc7feaa18cb9781e4abb926",
+      "notice_files": [],
+      "excluded_after_packaging_prune": true
+    },
+    {
+      "binary": "api-ms-win-core-heap-l1-1-0.dll",
+      "build_source": "<tool-runtime>/dependencies/native/libheif/libheif/bin/api-ms-win-core-heap-l1-1-0.dll",
+      "file_resource_version": "10.0.26100.4654",
+      "sha256_before_prune": "c70f9644d8377fa39c5b71f2e9734c1400d7598904fdeb772e8502099982dcb7",
+      "notice_files": [],
+      "excluded_after_packaging_prune": true
+    },
+    {
+      "binary": "api-ms-win-core-sysinfo-l1-2-0.dll",
+      "build_source": "<tool-runtime>/dependencies/native/libheif/libheif/bin/api-ms-win-core-sysinfo-l1-2-0.dll",
+      "file_resource_version": "10.0.26100.4654",
+      "sha256_before_prune": "8a0900788859d0eb51c2f48f50cc6ed376a120b518100fa20e11d7702ccde260",
+      "notice_files": [],
+      "excluded_after_packaging_prune": true
+    },
+    {
+      "binary": "api-ms-win-core-fibers-l1-1-1.dll",
+      "build_source": "<tool-runtime>/dependencies/native/libheif/libheif/bin/api-ms-win-core-fibers-l1-1-1.dll",
+      "file_resource_version": "10.0.26100.4654",
+      "sha256_before_prune": "5ef70308bcca628ce6b0e2856b15b1c7ae340c3f9bbbc4c1071d8c191a34a5c3",
+      "notice_files": [],
+      "excluded_after_packaging_prune": true
+    },
+    {
+      "binary": "api-ms-win-core-localization-l1-2-0.dll",
+      "build_source": "<tool-runtime>/dependencies/native/libheif/libheif/bin/api-ms-win-core-localization-l1-2-0.dll",
+      "file_resource_version": "10.0.26100.4654",
+      "sha256_before_prune": "9ec3898f7eba91faa28b51616c211a2689e3a13aeef8de6e13cb674e49d689eb",
+      "notice_files": [],
+      "excluded_after_packaging_prune": true
+    },
+    {
+      "binary": "api-ms-win-core-errorhandling-l1-1-0.dll",
+      "build_source": "<tool-runtime>/dependencies/native/libheif/libheif/bin/api-ms-win-core-errorhandling-l1-1-0.dll",
+      "file_resource_version": "10.0.26100.4654",
+      "sha256_before_prune": "de43b165f568c276c00e95acd454e3092f352a18e95874595f4f4658c06d2ec7",
+      "notice_files": [],
+      "excluded_after_packaging_prune": true
+    },
+    {
+      "binary": "api-ms-win-core-file-l1-2-0.dll",
+      "build_source": "<tool-runtime>/dependencies/native/libheif/libheif/bin/api-ms-win-core-file-l1-2-0.dll",
+      "file_resource_version": "10.0.26100.4654",
+      "sha256_before_prune": "ae14079a114733f60ce87b92cba42acd8083c2cd67594e53bc37dc0b97a4b465",
+      "notice_files": [],
+      "excluded_after_packaging_prune": true
+    },
+    {
+      "binary": "api-ms-win-core-fibers-l1-1-0.dll",
+      "build_source": "<tool-runtime>/dependencies/native/libheif/libheif/bin/api-ms-win-core-fibers-l1-1-0.dll",
+      "file_resource_version": "10.0.26100.4654",
+      "sha256_before_prune": "3cebc45bf479ad74cfabf2c6bfd4994d7ad639ed1221025981d19cedf9ce0416",
+      "notice_files": [],
+      "excluded_after_packaging_prune": true
+    },
+    {
+      "binary": "api-ms-win-core-processthreads-l1-1-0.dll",
+      "build_source": "<tool-runtime>/dependencies/native/libheif/libheif/bin/api-ms-win-core-processthreads-l1-1-0.dll",
+      "file_resource_version": "10.0.26100.4654",
+      "sha256_before_prune": "d8030b777617c71f0f94564607699dbf7561487d779db9756aed378c5675213f",
+      "notice_files": [],
+      "excluded_after_packaging_prune": true
+    },
+    {
+      "binary": "api-ms-win-core-interlocked-l1-1-0.dll",
+      "build_source": "<tool-runtime>/dependencies/native/libheif/libheif/bin/api-ms-win-core-interlocked-l1-1-0.dll",
+      "file_resource_version": "10.0.26100.4654",
+      "sha256_before_prune": "f8129710188e407bb0e6f46d30aeba277d67b947ece5fe09e883fde2323f3ae6",
+      "notice_files": [],
+      "excluded_after_packaging_prune": true
+    },
+    {
+      "binary": "api-ms-win-core-debug-l1-1-0.dll",
+      "build_source": "<tool-runtime>/dependencies/native/libheif/libheif/bin/api-ms-win-core-debug-l1-1-0.dll",
+      "file_resource_version": "10.0.26100.4654",
+      "sha256_before_prune": "837d2b1b2cd03e03fc6ccb050698b6b5763af17c201304872342a5eae9e0a2d2",
+      "notice_files": [],
+      "excluded_after_packaging_prune": true
+    },
+    {
+      "binary": "api-ms-win-core-file-l1-1-0.dll",
+      "build_source": "<tool-runtime>/dependencies/native/libheif/libheif/bin/api-ms-win-core-file-l1-1-0.dll",
+      "file_resource_version": "10.0.26100.4654",
+      "sha256_before_prune": "250ac829f2617bcac1c6e5b8c4f630462e20765863ba573526a3e11bbfb94a9a",
+      "notice_files": [],
+      "excluded_after_packaging_prune": true
+    },
+    {
+      "binary": "api-ms-win-core-profile-l1-1-0.dll",
+      "build_source": "<tool-runtime>/dependencies/native/libheif/libheif/bin/api-ms-win-core-profile-l1-1-0.dll",
+      "file_resource_version": "10.0.26100.4654",
+      "sha256_before_prune": "f023d47e44d3eea6b0743580f57e8c6ba81e79d5ebfa7da26250076c647b980e",
+      "notice_files": [],
+      "excluded_after_packaging_prune": true
+    }
+  ],
+  "library_versions": {
+    "OpenSSL": "3.5.7",
+    "zlib": "1.3.2",
+    "libmpdec": "2.5.1",
+    "expat": "2.7.4",
+    "libffi": "3.4.2 (pinned Windows build recipe)",
+    "liblzma": "5.8.3 (pinned Windows build recipe)"
+  }
+}

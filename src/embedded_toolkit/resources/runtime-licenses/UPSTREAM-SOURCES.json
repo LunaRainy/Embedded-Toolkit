@@ -1,0 +1,98 @@
+{
+  "records": [
+    {
+      "name": "bzip2",
+      "url": "https://astral-sh.github.io/mirror/files/bzip2-1.0.8.tar.gz",
+      "sha256": "ab5a03176ee106d3f0fa90e381da478ddae405918153cca248e682cd0c4a2269",
+      "version": "1.0.8",
+      "member": "bzip2-1.0.8/LICENSE",
+      "file": "common/bzip2-1.0.8-LICENSE.txt",
+      "notice_sha256": "9102b70091e84168c468d57dcca64ec1f60c76cefbc83b66e1754725b9dd90cf"
+    },
+    {
+      "name": "libedit",
+      "url": "https://thrysoee.dk/editline/libedit-20240808-3.1.tar.gz",
+      "sha256": "5f0573349d77c4a48967191cdd6634dd7aa5f6398c6a57fe037cc02696d6099f",
+      "version": "20240808-3.1",
+      "member": "libedit-20240808-3.1/COPYING",
+      "file": "Linux/libedit-20240808-3.1-LICENSE.txt",
+      "notice_sha256": "6fe70109cb404796b7098a7090770fa764f6608ed1219d15c7c9dc923417a439"
+    },
+    {
+      "name": "ncurses",
+      "url": "https://astral-sh.github.io/mirror/files/ncurses-6.5.tar.gz",
+      "sha256": "136d91bc269a9a5785e5f9e980bc76ab57428f604ce3e5a5a90cebc767971cc6",
+      "version": "6.5",
+      "member": "ncurses-6.5/COPYING",
+      "file": "Linux/ncurses-6.5-LICENSE.txt",
+      "notice_sha256": "dd2fc595c1bb9d4ca9c571e32f21dd2afd95da64b6e843e91dd2e9e905811f73"
+    },
+    {
+      "name": "sqlite",
+      "url": "https://www.sqlite.org/2026/sqlite-autoconf-3530100.tar.gz",
+      "sha256": "83e6b2020a034e9a7ad4a72feea59e1ad52f162e09cbd26735a3ffb98359fc4f",
+      "version": "3.53.1.0",
+      "member": "sqlite-autoconf-3530100/sqlite3.c",
+      "file": "Linux/sqlite-3.53.1.0-LICENSE.txt",
+      "notice_sha256": "cc439adfe192522c4c3c15ae550c1ad5eabd3d92841e251df9b2b6421e7f2fe7"
+    },
+    {
+      "name": "Microsoft VC Runtime 2015-2022",
+      "url": "https://visualstudio.microsoft.com/wp-content/uploads/2021/09/Visual-C-Runtime-2015-2022-License-1.docx",
+      "official_landing_page": "https://visualstudio.microsoft.com/license-terms/vs2022-cruntime/",
+      "file": "Windows/Microsoft-VC-Runtime-2015-2022-License.docx",
+      "sha256": "f1e3d56ceb2ad68aae0711b910375009e651ac5530fa0760f0dea6e81e54fae1",
+      "plain_text_file": "Windows/Microsoft-VC-Runtime-2015-2022-License.txt",
+      "notice_sha256": "f1e3d56ceb2ad68aae0711b910375009e651ac5530fa0760f0dea6e81e54fae1"
+    },
+    {
+      "name": "qtqml-attribution-masm.txt",
+      "url": "https://doc.qt.io/qt-6/qtqml-attribution-masm.html",
+      "file": "common/Qt-declarative-wayland/qtqml-attribution-masm.txt",
+      "notice_sha256": "82375dd01e8b0f447e1fa43fe048a2e6ab8f225fc85f1fb9e34cc8ac29350acb"
+    },
+    {
+      "name": "qtquick-attribution-yoga.txt",
+      "url": "https://doc.qt.io/qt-6/qtquick-attribution-yoga.html",
+      "file": "common/Qt-declarative-wayland/qtquick-attribution-yoga.txt",
+      "notice_sha256": "a258e243bf2a2955278a60ad887836d5b55911496551ff35348f96da26c8fa97"
+    },
+    {
+      "name": "mpdecimal",
+      "version": "4.0.0",
+      "url": "https://astral-sh.github.io/mirror/files/mpdecimal-4.0.0.tar.gz",
+      "sha256": "942445c3245b22730fd41a67a7c5c231d11cb1b9936b9c0f76334fb7d0b4468c",
+      "member": "mpdecimal-4.0.0/COPYRIGHT.txt",
+      "file": "Linux/mpdecimal-4.0.0-COPYRIGHT.txt",
+      "notice_sha256": "2713324211652ce4a60e6e21e54f9dc3004299e591b0933a352f1a89c5fb53c2"
+    },
+    {
+      "name": "libuuid",
+      "version": "1.0.3",
+      "url": "https://netix.dl.sourceforge.net/project/libuuid/libuuid-1.0.3.tar.gz",
+      "upstream_project": "https://sourceforge.net/projects/libuuid/",
+      "sha256": "46af3275291091009ad7f1b899de3d0cea0252737550e7919d17237997db5644",
+      "files": [
+        "Linux/libuuid-1.0.3-COPYING.txt",
+        "Linux/libuuid-1.0.3-source-copyright-notices.txt"
+      ],
+      "source_members": [
+        "libuuid-1.0.3/copy.c",
+        "libuuid-1.0.3/pack.c",
+        "libuuid-1.0.3/uuidd.h",
+        "libuuid-1.0.3/uuid_time.c",
+        "libuuid-1.0.3/uuidP.h",
+        "libuuid-1.0.3/isnull.c",
+        "libuuid-1.0.3/parse.c",
+        "libuuid-1.0.3/gen_uuid.c",
+        "libuuid-1.0.3/clear.c",
+        "libuuid-1.0.3/unparse.c",
+        "libuuid-1.0.3/unpack.c",
+        "libuuid-1.0.3/compare.c",
+        "libuuid-1.0.3/uuid.h"
+      ],
+      "note": "Archive COPYING references a missing documentation file; complete BSD notices copied verbatim from the actual library source-file headers."
+    }
+  ],
+  "unresolved": []
+}

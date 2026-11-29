@@ -1,0 +1,743 @@
+{
+  "schema": "runtime-notices-v1",
+  "review_date": "2026-11-29",
+  "scope": "Notice-text and actual-build provenance collection; not a complete legal audit",
+  "platform_selection": "Portable bundles include all top-level manifests plus common and their own platform; filter files by platform when validating a portable bundle.",
+  "python_build_recipe": "https://github.com/astral-sh/python-build-standalone/tree/20260728",
+  "python_windows_recipe": "https://github.com/astral-sh/python-build-standalone/blob/20260728/cpython-windows/build.py",
+  "python_dependency_versions": "https://github.com/astral-sh/python-build-standalone/blob/20260728/pythonbuild/downloads.py",
+  "files": [
+    {
+      "file": "common/bzip2-1.0.8-LICENSE.txt",
+      "platform": "common",
+      "sha256": "9102b70091e84168c468d57dcca64ec1f60c76cefbc83b66e1754725b9dd90cf",
+      "bytes": 1938
+    },
+    {
+      "file": "common/CPython-3.12.13-HACL-notice.txt",
+      "platform": "common",
+      "sha256": "998ce04fb8ad9dedb0bc1b44938f8c3dcf1089780fa105ce1c8c30fb5554d78c",
+      "bytes": 1207
+    },
+    {
+      "file": "common/CPython-3.12.13-incorporated-notices.rst",
+      "platform": "common",
+      "sha256": "f031f35d1cf82ea97c208e9097e07b9f4adbd3f942a0f5bcbe630974f0f795e2",
+      "bytes": 7749
+    },
+    {
+      "file": "common/liblzma-5.8.3-COPYING.0BSD.txt",
+      "platform": "common",
+      "sha256": "0b01625d853911cd0e2e088dcfb743261034a091bb379246cb25a14cc4c74bf1",
+      "bytes": 607
+    },
+    {
+      "file": "common/OpenSSL-3.5.7-LICENSE.txt",
+      "platform": "common",
+      "sha256": "7d5450cb2d142651b8afa315b5f238efc805dad827d91ba367d8516bc9d49e7a",
+      "bytes": 10175
+    },
+    {
+      "file": "common/Qt-declarative-wayland/qtqml-attribution-masm.txt",
+      "platform": "common",
+      "sha256": "82375dd01e8b0f447e1fa43fe048a2e6ab8f225fc85f1fb9e34cc8ac29350acb",
+      "bytes": 2830
+    },
+    {
+      "file": "common/Qt-declarative-wayland/qtquick-attribution-yoga.txt",
+      "platform": "common",
+      "sha256": "a258e243bf2a2955278a60ad887836d5b55911496551ff35348f96da26c8fa97",
+      "bytes": 2214
+    },
+    {
+      "file": "common/zlib-1.3.2-LICENSE.txt",
+      "platform": "common",
+      "sha256": "e32ff4e00d9d94930537635291da39e7e612703334bf6fde8c7f1686fe8a45a2",
+      "bytes": 1002
+    },
+    {
+      "file": "GITHUB-SOURCES.json",
+      "platform": "all",
+      "sha256": "528a1508ec66cd7cc162a4d4f3d29bf4e5781d9c4f9e67d5b0e3b240fd8464aa",
+      "bytes": 3009
+    },
+    {
+      "file": "Linux/BUNDLED-LIBRARIES.json",
+      "platform": "Linux",
+      "sha256": "f8ffa439a74e7f1b9d9c81117d118b77e806411bd0663329706e316241d31ab7",
+      "bytes": 70700
+    },
+    {
+      "file": "Linux/common-licenses/Apache-2.0",
+      "platform": "Linux",
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "bytes": 11358
+    },
+    {
+      "file": "Linux/common-licenses/Artistic",
+      "platform": "Linux",
+      "sha256": "b7fd9b73ea99602016a326e0b62e6646060d18febdd065ceca8bb482208c3d88",
+      "bytes": 6111
+    },
+    {
+      "file": "Linux/common-licenses/CC0-1.0",
+      "platform": "Linux",
+      "sha256": "a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499",
+      "bytes": 7048
+    },
+    {
+      "file": "Linux/common-licenses/GFDL-1.2",
+      "platform": "Linux",
+      "sha256": "56976e64523fa1e68db4e6f464f5b2cb89d7d08f54b1d012e317b8db286b3faf",
+      "bytes": 20431
+    },
+    {
+      "file": "Linux/common-licenses/GPL",
+      "platform": "Linux",
+      "sha256": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903",
+      "bytes": 35147
+    },
+    {
+      "file": "Linux/common-licenses/GPL-1",
+      "platform": "Linux",
+      "sha256": "d77d235e41d54594865151f4751e835c5a82322b0e87ace266567c3391a4b912",
+      "bytes": 12632
+    },
+    {
+      "file": "Linux/common-licenses/GPL-2",
+      "platform": "Linux",
+      "sha256": "8177f97513213526df2cf6184d8ff986c675afb514d4e68a404010521b880643",
+      "bytes": 18092
+    },
+    {
+      "file": "Linux/common-licenses/GPL-3",
+      "platform": "Linux",
+      "sha256": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903",
+      "bytes": 35147
+    },
+    {
+      "file": "Linux/common-licenses/LGPL",
+      "platform": "Linux",
+      "sha256": "da7eabb7bafdf7d3ae5e9f223aa5bdc1eece45ac569dc21b3b037520b4464768",
+      "bytes": 7651
+    },
+    {
+      "file": "Linux/common-licenses/LGPL-2",
+      "platform": "Linux",
+      "sha256": "b7993225104d90ddd8024fd838faf300bea5e83d91203eab98e29512acebd69c",
+      "bytes": 25383
+    },
+    {
+      "file": "Linux/common-licenses/LGPL-2.1",
+      "platform": "Linux",
+      "sha256": "dc626520dcd53a22f727af3ee42c770e56c97a64fe3adb063799d8ab032fe551",
+      "bytes": 26530
+    },
+    {
+      "file": "Linux/common-licenses/LGPL-3",
+      "platform": "Linux",
+      "sha256": "da7eabb7bafdf7d3ae5e9f223aa5bdc1eece45ac569dc21b3b037520b4464768",
+      "bytes": 7651
+    },
+    {
+      "file": "Linux/common-licenses/MPL-1.1",
+      "platform": "Linux",
+      "sha256": "f849fc26a7a99981611a3a370e83078deb617d12a45776d6c4cada4d338be469",
+      "bytes": 25755
+    },
+    {
+      "file": "Linux/expat-2.8.2-COPYING.txt",
+      "platform": "Linux",
+      "sha256": "31b15de82aa19a845156169a17a5488bf597e561b2c318d159ed583139b25e87",
+      "bytes": 1144
+    },
+    {
+      "file": "Linux/ICU-73.2-LICENSE.txt",
+      "platform": "Linux",
+      "sha256": "f3005e195ff74d8812cc1f182a1c446fab678d70a10e3dada497585befee5416",
+      "bytes": 25505
+    },
+    {
+      "file": "Linux/libatk-bridge2.0-0_amd64-copyright.txt",
+      "platform": "Linux",
+      "sha256": "87368802a069bed7640702c5932e4b2424b41f896fc4fdeea75ac5c212a5709b",
+      "bytes": 4460
+    },
+    {
+      "file": "Linux/libatk1.0-0_amd64-copyright.txt",
+      "platform": "Linux",
+      "sha256": "4ef60081ff6152f4c638c196a79bfe7510b4ef9f1056ff72e8a4e1a9301b2b39",
+      "bytes": 1152
+    },
+    {
+      "file": "Linux/libatspi2.0-0_amd64-copyright.txt",
+      "platform": "Linux",
+      "sha256": "4c9fe678a08f789b1f48edac3865d307459dd2cc103ce7cce3bc1cad99692713",
+      "bytes": 5749
+    },
+    {
+      "file": "Linux/libblkid1_amd64-copyright.txt",
+      "platform": "Linux",
+      "sha256": "2c447817698777e3b2365a5afe2a58ececb85367dfdf0ea2c0df49add90e93eb",
+      "bytes": 23045
+    },
+    {
+      "file": "Linux/libbrotli1_amd64-copyright.txt",
+      "platform": "Linux",
+      "sha256": "24a64e5bb83d0960d1835696a1e23c0896ad6055b0ca47c66ab0eb9a766324b1",
+      "bytes": 1354
+    },
+    {
+      "file": "Linux/libbsd0_amd64-copyright.txt",
+      "platform": "Linux",
+      "sha256": "3761714adb9c45fa588b77b372d6e75dcc9e6822cc2d6baa712007241aec714e",
+      "bytes": 25649
+    },
+    {
+      "file": "Linux/libcairo-gobject2_amd64-copyright.txt",
+      "platform": "Linux",
+      "sha256": "e4dfd72c31eeb9054ea6fcbf7838cc3eb8058ffbc1b297811540cf60be070196",
+      "bytes": 28462
+    },
+    {
+      "file": "Linux/libcairo2_amd64-copyright.txt",
+      "platform": "Linux",
+      "sha256": "e4dfd72c31eeb9054ea6fcbf7838cc3eb8058ffbc1b297811540cf60be070196",
+      "bytes": 28462
+    },
+    {
+      "file": "Linux/libcap2_amd64-copyright.txt",
+      "platform": "Linux",
+      "sha256": "a906104348c333a96d63c3573e6eb9c2cc3b410d045f3ad512dcafa4b3e4cff3",
+      "bytes": 4631
+    },
+    {
+      "file": "Linux/libcom-err2_amd64-copyright.txt",
+      "platform": "Linux",
+      "sha256": "9e3a4384b6d8d2358d44103f62bcd948328b3f8a63a1a6baa66abeb43302d581",
+      "bytes": 1154
+    },
+    {
+      "file": "Linux/libdatrie1_amd64-copyright.txt",
+      "platform": "Linux",
+      "sha256": "1169f159b101610f58bdc54949c153de129ef8363294f532f45912de9f94b69c",
+      "bytes": 2123
+    },
+    {
+      "file": "Linux/libdbus-1-3_amd64-copyright.txt",
+      "platform": "Linux",
+      "sha256": "151007a06fd9409b5fd1d743ce5749a1bbd94def4caee0e2bedf33318058a1a9",
+      "bytes": 19464
+    },
+    {
+      "file": "Linux/libedit-20240808-3.1-LICENSE.txt",
+      "platform": "Linux",
+      "sha256": "6fe70109cb404796b7098a7090770fa764f6608ed1219d15c7c9dc923417a439",
+      "bytes": 1645
+    },
+    {
+      "file": "Linux/libepoxy0_amd64-copyright.txt",
+      "platform": "Linux",
+      "sha256": "a8be83fe8a66a6ecc1a9fbcec9cf1b43aacca69d38220a94fb37632f090b611e",
+      "bytes": 1352
+    },
+    {
+      "file": "Linux/libexpat1_amd64-copyright.txt",
+      "platform": "Linux",
+      "sha256": "60919fe1a156395ff14511bb6ff79756c50ade2fff59ac60c9bae1d8a7fe6292",
+      "bytes": 1756
+    },
+    {
+      "file": "Linux/libffi-3.4.6-LICENSE.txt",
+      "platform": "Linux",
+      "sha256": "67894089811f93fca47a76f85e017da6f8582d4ba0905963c6e0f1ad6df7a195",
+      "bytes": 1132
+    },
+    {
+      "file": "Linux/libffi8_amd64-copyright.txt",
+      "platform": "Linux",
+      "sha256": "7258c8acc378030d8dbe1fcdf394e915769fa31dcbaf3d2991d9a79891f3bcdc",
+      "bytes": 3440
+    },
+    {
+      "file": "Linux/libfontconfig1_amd64-copyright.txt",
+      "platform": "Linux",
+      "sha256": "b215a61cdd3e62b5b17cc28b1852c78acb3dd38be0fb30706f7efc050dba91db",
+      "bytes": 1301
+    },
+    {
+      "file": "Linux/libfreetype6_amd64-copyright.txt",
+      "platform": "Linux",
+      "sha256": "992b869abf2c114288dafb51c37f19c0afc3455477b9d589371d45ad214a8b07",
+      "bytes": 25162
+    },
+    {
+      "file": "Linux/libfribidi0_amd64-copyright.txt",
+      "platform": "Linux",
+      "sha256": "39000badbcd15a4a144cfa2d2f0d906d4d9183f42350e8193ac775baded86b7c",
+      "bytes": 1450
+    },
+    {
+      "file": "Linux/libgcc-s1_amd64-copyright.txt",
+      "platform": "Linux",
+      "sha256": "da8191658b3452ce9caf31638ba61dab31a38c619fa39df119812e050f592fd3",
+      "bytes": 68194
+    },
+    {
+      "file": "Linux/libgcrypt20_amd64-copyright.txt",
+      "platform": "Linux",
+      "sha256": "8bf0ea526b7b497bf7b31842e799c37caa69090cc53fd080c76403cc8b79f659",
+      "bytes": 24424
+    },
+    {
+      "file": "Linux/libgdk-pixbuf-2.0-0_amd64-copyright.txt",
+      "platform": "Linux",
+      "sha256": "4509ce25586e99da55525a8e27f1410bb7c3cb4647b9e1f586545110adc23a3c",
+      "bytes": 5480
+    },
+    {
+      "file": "Linux/libglib2.0-0_amd64-copyright.txt",
+      "platform": "Linux",
+      "sha256": "607a2dbcf41b82733bc93345da5470995a7f80515774fbabc4689158fae956c2",
+      "bytes": 4119
+    },
+    {
+      "file": "Linux/libglvnd0_amd64-copyright.txt",
+      "platform": "Linux",
+      "sha256": "cf246da9d8979f9be80e5b9c3ce0010c09786f11a55637ff3d09f1a36d269b25",
+      "bytes": 4283
+    },
+    {
+      "file": "Linux/libgpg-error0_amd64-copyright.txt",
+      "platform": "Linux",
+      "sha256": "ef74578dd392759954c80d4ad3986273d05d8c2098b2e9ee18980f88e0ad3342",
+      "bytes": 5009
+    },
+    {
+      "file": "Linux/libgraphite2-3_amd64-copyright.txt",
+      "platform": "Linux",
+      "sha256": "a33017ba0308c41bdbde4751bff349ab7b26af45fadbb1e3e7ac67c372985572",
+      "bytes": 9348
+    },
+    {
+      "file": "Linux/libgssapi-krb5-2_amd64-copyright.txt",
+      "platform": "Linux",
+      "sha256": "4a2d321ab57260e8de4b67bde8cff76c07d28be69c2d8b22dfc2bfa42f5c41b9",
+      "bytes": 61825
+    },
+    {
+      "file": "Linux/libgtk-3-0_amd64-copyright.txt",
+      "platform": "Linux",
+      "sha256": "b1fb413d22da493a7e4a2bf256905399cf1401e271c5da9eb9022a4313656bbd",
+      "bytes": 38707
+    },
+    {
+      "file": "Linux/libharfbuzz0b_amd64-copyright.txt",
+      "platform": "Linux",
+      "sha256": "f04e7be76a1d2660b23bd0fbe9570fbf3e5beb2b657840410c08f08170b57172",
+      "bytes": 1852
+    },
+    {
+      "file": "Linux/libjpeg-turbo8_amd64-copyright.txt",
+      "platform": "Linux",
+      "sha256": "193468d9eb043a180f6f9e3386f7205104908dcb8525ad39c8236990dfd452ef",
+      "bytes": 6101
+    },
+    {
+      "file": "Linux/libk5crypto3_amd64-copyright.txt",
+      "platform": "Linux",
+      "sha256": "4a2d321ab57260e8de4b67bde8cff76c07d28be69c2d8b22dfc2bfa42f5c41b9",
+      "bytes": 61825
+    },
+    {
+      "file": "Linux/libkeyutils1_amd64-copyright.txt",
+      "platform": "Linux",
+      "sha256": "6ab5c541723d8211cab7ebc1643d53aa51c4863c1c838e4625d797ece9472ee8",
+      "bytes": 2104
+    },
+    {
+      "file": "Linux/libkrb5-3_amd64-copyright.txt",
+      "platform": "Linux",
+      "sha256": "4a2d321ab57260e8de4b67bde8cff76c07d28be69c2d8b22dfc2bfa42f5c41b9",
+      "bytes": 61825
+    },
+    {
+      "file": "Linux/libkrb5support0_amd64-copyright.txt",
+      "platform": "Linux",
+      "sha256": "4a2d321ab57260e8de4b67bde8cff76c07d28be69c2d8b22dfc2bfa42f5c41b9",
+      "bytes": 61825
+    },
+    {
+      "file": "Linux/liblz4-1_amd64-copyright.txt",
+      "platform": "Linux",
+      "sha256": "a82c5d50439c6d9f32b874dbc75ae5292ba5a3e50318bed80e82a8f5254689ca",
+      "bytes": 3574
+    },
+    {
+      "file": "Linux/liblzma5_amd64-copyright.txt",
+      "platform": "Linux",
+      "sha256": "a2dc8fac0f496e1c58aff67018cf0c6b88336316afa5642f9335b71642e28aa8",
+      "bytes": 15465
+    },
+    {
+      "file": "Linux/libmd0_amd64-copyright.txt",
+      "platform": "Linux",
+      "sha256": "4365ef6255ad553fce69dd4bc0e093472c5d0e41b8ea493a545cc926ce171aa6",
+      "bytes": 8018
+    },
+    {
+      "file": "Linux/libmount1_amd64-copyright.txt",
+      "platform": "Linux",
+      "sha256": "2c447817698777e3b2365a5afe2a58ececb85367dfdf0ea2c0df49add90e93eb",
+      "bytes": 23045
+    },
+    {
+      "file": "Linux/libopengl0-copyright.txt",
+      "platform": "Linux",
+      "sha256": "cf246da9d8979f9be80e5b9c3ce0010c09786f11a55637ff3d09f1a36d269b25",
+      "bytes": 4283
+    },
+    {
+      "file": "Linux/libpango-1.0-0_amd64-copyright.txt",
+      "platform": "Linux",
+      "sha256": "c0aef71da2cfce299d16c584cdde7c862c10996ee97f919dc91631bd9e7d0bc5",
+      "bytes": 53108
+    },
+    {
+      "file": "Linux/libpangocairo-1.0-0_amd64-copyright.txt",
+      "platform": "Linux",
+      "sha256": "c0aef71da2cfce299d16c584cdde7c862c10996ee97f919dc91631bd9e7d0bc5",
+      "bytes": 53108
+    },
+    {
+      "file": "Linux/libpangoft2-1.0-0_amd64-copyright.txt",
+      "platform": "Linux",
+      "sha256": "c0aef71da2cfce299d16c584cdde7c862c10996ee97f919dc91631bd9e7d0bc5",
+      "bytes": 53108
+    },
+    {
+      "file": "Linux/libpcre2-8-0_amd64-copyright.txt",
+      "platform": "Linux",
+      "sha256": "f65dae37239e4d61a1bdeaf2ded76b8569d012a054aa042233b78615e7a83210",
+      "bytes": 3123
+    },
+    {
+      "file": "Linux/libpcre3_amd64-copyright.txt",
+      "platform": "Linux",
+      "sha256": "ac9276490d2fa167442ae1aae33926514ad10c8886baa40046c5e367fccc5938",
+      "bytes": 2765
+    },
+    {
+      "file": "Linux/libpixman-1-0_amd64-copyright.txt",
+      "platform": "Linux",
+      "sha256": "1b3fb5690861e15ca4fd6640fd4def4b2576617942eec04b6fcb7d8bc6c4c9da",
+      "bytes": 2247
+    },
+    {
+      "file": "Linux/libpng16-16_amd64-copyright.txt",
+      "platform": "Linux",
+      "sha256": "b2d88c45221e2016a5a0bb98406b45faf911f1aff87242eec12af05abae1de0a",
+      "bytes": 13341
+    },
+    {
+      "file": "Linux/libselinux1_amd64-copyright.txt",
+      "platform": "Linux",
+      "sha256": "641806738b0c6a3d03168c2649e6b94205198bb66cd557e6bae3a20b71c9bb0b",
+      "bytes": 3131
+    },
+    {
+      "file": "Linux/libssl3_amd64-copyright.txt",
+      "platform": "Linux",
+      "sha256": "6a7da622fe0637a334d2a8fc470852d2ffb77d9a2b2f930f854e32a41ad6ef35",
+      "bytes": 2543
+    },
+    {
+      "file": "Linux/libstdc++6_amd64-copyright.txt",
+      "platform": "Linux",
+      "sha256": "da8191658b3452ce9caf31638ba61dab31a38c619fa39df119812e050f592fd3",
+      "bytes": 68194
+    },
+    {
+      "file": "Linux/libsystemd0_amd64-copyright.txt",
+      "platform": "Linux",
+      "sha256": "8541750aba2193c885f0c77df20870ef454c2ae8f905077105922bf3130108ad",
+      "bytes": 10893
+    },
+    {
+      "file": "Linux/libthai0_amd64-copyright.txt",
+      "platform": "Linux",
+      "sha256": "016c3098ec29a08639005f6b9cd7519764e7627392eac3d87f2ea7488ce290e5",
+      "bytes": 2452
+    },
+    {
+      "file": "Linux/libuuid-1.0.3-COPYING.txt",
+      "platform": "Linux",
+      "sha256": "18a4a3931b5b703202793f7ec14b07639dd6b502162049f66250aa6445032ae3",
+      "bytes": 214
+    },
+    {
+      "file": "Linux/libuuid-1.0.3-source-copyright-notices.txt",
+      "platform": "Linux",
+      "sha256": "14fb119e8e44063611807d94f6495e119f08413b5668ae05508707f59b241039",
+      "bytes": 21926
+    },
+    {
+      "file": "Linux/libuuid1_amd64-copyright.txt",
+      "platform": "Linux",
+      "sha256": "2c447817698777e3b2365a5afe2a58ececb85367dfdf0ea2c0df49add90e93eb",
+      "bytes": 23045
+    },
+    {
+      "file": "Linux/libx11-6_amd64-copyright.txt",
+      "platform": "Linux",
+      "sha256": "0b380a7fd5b2228f26e9585e56f14812efd3350f3df307507d2bc055dfd8de3e",
+      "bytes": 47102
+    },
+    {
+      "file": "Linux/libx11-xcb1_amd64-copyright.txt",
+      "platform": "Linux",
+      "sha256": "0b380a7fd5b2228f26e9585e56f14812efd3350f3df307507d2bc055dfd8de3e",
+      "bytes": 47102
+    },
+    {
+      "file": "Linux/libxau6_amd64-copyright.txt",
+      "platform": "Linux",
+      "sha256": "118dd263a7b91c8f21c489f949bf13281dff9e766deea92b829dac4dce66601a",
+      "bytes": 1224
+    },
+    {
+      "file": "Linux/libxcb-cursor0-copyright.txt",
+      "platform": "Linux",
+      "sha256": "42dc92e851927a08d00db5a44122cff695e143d7a16aec391fe7290caea5e00f",
+      "bytes": 1779
+    },
+    {
+      "file": "Linux/libxcb-glx0_amd64-copyright.txt",
+      "platform": "Linux",
+      "sha256": "4f7cb9db6bf6542f5417e3d674c780d3a5fd12291a54d63054fb576ee0cfae80",
+      "bytes": 1781
+    },
+    {
+      "file": "Linux/libxcb-icccm4-copyright.txt",
+      "platform": "Linux",
+      "sha256": "b5b83faabe190515e7a5938aa00441204cd163e24191ef7bcf5e4ac690acd376",
+      "bytes": 2683
+    },
+    {
+      "file": "Linux/libxcb-image0-copyright.txt",
+      "platform": "Linux",
+      "sha256": "daf2d51e978ec64fc21f59b12d850c2efc907c15eae5c4ba2f3237ce946476de",
+      "bytes": 2707
+    },
+    {
+      "file": "Linux/libxcb-keysyms1-copyright.txt",
+      "platform": "Linux",
+      "sha256": "ec64999ff22c8cbba2aa1c88828cd51461efd74db3a6f4044ea81fbc0a6f6288",
+      "bytes": 2757
+    },
+    {
+      "file": "Linux/libxcb-randr0_amd64-copyright.txt",
+      "platform": "Linux",
+      "sha256": "4f7cb9db6bf6542f5417e3d674c780d3a5fd12291a54d63054fb576ee0cfae80",
+      "bytes": 1781
+    },
+    {
+      "file": "Linux/libxcb-render-util0-copyright.txt",
+      "platform": "Linux",
+      "sha256": "94e32edbc98a324a3c13cd7a1687406328a9a94c6fefe319d6ac43dd4cbf151c",
+      "bytes": 2722
+    },
+    {
+      "file": "Linux/libxcb-render0_amd64-copyright.txt",
+      "platform": "Linux",
+      "sha256": "4f7cb9db6bf6542f5417e3d674c780d3a5fd12291a54d63054fb576ee0cfae80",
+      "bytes": 1781
+    },
+    {
+      "file": "Linux/libxcb-shape0-copyright.txt",
+      "platform": "Linux",
+      "sha256": "4f7cb9db6bf6542f5417e3d674c780d3a5fd12291a54d63054fb576ee0cfae80",
+      "bytes": 1781
+    },
+    {
+      "file": "Linux/libxcb-shm0_amd64-copyright.txt",
+      "platform": "Linux",
+      "sha256": "4f7cb9db6bf6542f5417e3d674c780d3a5fd12291a54d63054fb576ee0cfae80",
+      "bytes": 1781
+    },
+    {
+      "file": "Linux/libxcb-sync1_amd64-copyright.txt",
+      "platform": "Linux",
+      "sha256": "4f7cb9db6bf6542f5417e3d674c780d3a5fd12291a54d63054fb576ee0cfae80",
+      "bytes": 1781
+    },
+    {
+      "file": "Linux/libxcb-util1-copyright.txt",
+      "platform": "Linux",
+      "sha256": "1142dc404c2f6845a5e9a39ee569e670fd629b3a974a03bcd64f84e57e5acd90",
+      "bytes": 2741
+    },
+    {
+      "file": "Linux/libxcb-xfixes0_amd64-copyright.txt",
+      "platform": "Linux",
+      "sha256": "4f7cb9db6bf6542f5417e3d674c780d3a5fd12291a54d63054fb576ee0cfae80",
+      "bytes": 1781
+    },
+    {
+      "file": "Linux/libxcb-xkb1-copyright.txt",
+      "platform": "Linux",
+      "sha256": "4f7cb9db6bf6542f5417e3d674c780d3a5fd12291a54d63054fb576ee0cfae80",
+      "bytes": 1781
+    },
+    {
+      "file": "Linux/libxcomposite1_amd64-copyright.txt",
+      "platform": "Linux",
+      "sha256": "e37c7a7e4026343c3e5c13990a6d9a8879194ae3ab26bfe420b34f6f206bf35f",
+      "bytes": 2324
+    },
+    {
+      "file": "Linux/libxcursor1_amd64-copyright.txt",
+      "platform": "Linux",
+      "sha256": "817abc0ccc9e2591057be256b0f6d80edb134221ced29dd545a9eafaf40b423c",
+      "bytes": 2774
+    },
+    {
+      "file": "Linux/libxdamage1_amd64-copyright.txt",
+      "platform": "Linux",
+      "sha256": "09182bc7805ff77a41251e450cebd0d33c48a74ba8ec4b734855a22c86f50417",
+      "bytes": 1221
+    },
+    {
+      "file": "Linux/libxdmcp6_amd64-copyright.txt",
+      "platform": "Linux",
+      "sha256": "1bcbb50f8603fe8b86d330bfa460b772ea04fbd3c70e4499f0768b5340b9fd6e",
+      "bytes": 1265
+    },
+    {
+      "file": "Linux/libxext6_amd64-copyright.txt",
+      "platform": "Linux",
+      "sha256": "bc57e445ca1d9fe082c8d54189dd411ff26caa8552c9c63d44ea06a982f32124",
+      "bytes": 10421
+    },
+    {
+      "file": "Linux/libxfixes3_amd64-copyright.txt",
+      "platform": "Linux",
+      "sha256": "051ffe073ab38244c504bb379903b4ecda6081fb3d97d0d3dce44bc11712eef2",
+      "bytes": 2320
+    },
+    {
+      "file": "Linux/libxi6_amd64-copyright.txt",
+      "platform": "Linux",
+      "sha256": "c812f9c54513ae593aab9580b54a4b18219648df7068d49ca1daa47f522ba3fa",
+      "bytes": 4435
+    },
+    {
+      "file": "Linux/libxinerama1_amd64-copyright.txt",
+      "platform": "Linux",
+      "sha256": "e49d9732f261b3ffcb50c40914bd9d144de5557dad9b2ae20dbe8e3c5b3d17fb",
+      "bytes": 3670
+    },
+    {
+      "file": "Linux/libxkbcommon-x11-0-copyright.txt",
+      "platform": "Linux",
+      "sha256": "5eeaeb1b6e029a0274e1573765bb0bae2926ef96a3679203faa4fd00fdaeaa88",
+      "bytes": 3566
+    },
+    {
+      "file": "Linux/libxkbcommon0_amd64-copyright.txt",
+      "platform": "Linux",
+      "sha256": "5eeaeb1b6e029a0274e1573765bb0bae2926ef96a3679203faa4fd00fdaeaa88",
+      "bytes": 3566
+    },
+    {
+      "file": "Linux/libxrandr2_amd64-copyright.txt",
+      "platform": "Linux",
+      "sha256": "6d8e6239cfe9dd25bbeef06dcf0610d802ebbdc8968db87cf5adf00ff98927d4",
+      "bytes": 3733
+    },
+    {
+      "file": "Linux/libxrender1_amd64-copyright.txt",
+      "platform": "Linux",
+      "sha256": "ed2a78123a5076b4f11da38cb1ffb85b5cb9fdc26b5746c517b1d7e7a9029704",
+      "bytes": 2252
+    },
+    {
+      "file": "Linux/libzstd1_amd64-copyright.txt",
+      "platform": "Linux",
+      "sha256": "8cf66791fbe72801cb1d701c832b7e395dad0000bb9699dc42df94b49d699e91",
+      "bytes": 5268
+    },
+    {
+      "file": "Linux/mpdecimal-4.0.0-COPYRIGHT.txt",
+      "platform": "Linux",
+      "sha256": "2713324211652ce4a60e6e21e54f9dc3004299e591b0933a352f1a89c5fb53c2",
+      "bytes": 1285
+    },
+    {
+      "file": "Linux/ncurses-6.5-LICENSE.txt",
+      "platform": "Linux",
+      "sha256": "dd2fc595c1bb9d4ca9c571e32f21dd2afd95da64b6e843e91dd2e9e905811f73",
+      "bytes": 1476
+    },
+    {
+      "file": "Linux/sqlite-3.53.1.0-LICENSE.txt",
+      "platform": "Linux",
+      "sha256": "cc439adfe192522c4c3c15ae550c1ad5eabd3d92841e251df9b2b6421e7f2fe7",
+      "bytes": 1404
+    },
+    {
+      "file": "Linux/zlib1g_amd64-copyright.txt",
+      "platform": "Linux",
+      "sha256": "d77204eee882807240f6351c4f5ae2a4bcdb5b773ff77d10647b9b66b826b2fb",
+      "bytes": 2920
+    },
+    {
+      "file": "README.md",
+      "platform": "all",
+      "sha256": "35feb1c9fb6c3d130678de1bc389e5d064b79bc2bffd8d77d7d31f7211397967",
+      "bytes": 5491
+    },
+    {
+      "file": "UPSTREAM-SOURCES.json",
+      "platform": "all",
+      "sha256": "ffcc69b56de41189a225712066f68641fb075c5ae46b450888cb458041ba0819",
+      "bytes": 4444
+    },
+    {
+      "file": "Windows/BUNDLED-LIBRARIES.json",
+      "platform": "Windows",
+      "sha256": "83640d32f6718dec691530ab4fad01bd27fbcb0e4e493ce589edd0283ad01cc4",
+      "bytes": 23712
+    },
+    {
+      "file": "Windows/expat-2.7.4-COPYING.txt",
+      "platform": "Windows",
+      "sha256": "31b15de82aa19a845156169a17a5488bf597e561b2c318d159ed583139b25e87",
+      "bytes": 1144
+    },
+    {
+      "file": "Windows/libffi-cpython-source-deps-16fad485-LICENSE.txt",
+      "platform": "Windows",
+      "sha256": "a61d06e8f7be57928e71e800eb9273b05cb8868c484108afe41e4305bb320dde",
+      "bytes": 1132
+    },
+    {
+      "file": "Windows/libmpdec-2.5.1-notice.rst",
+      "platform": "Windows",
+      "sha256": "e59cc21ee1f03744ecd930d930886aa36a0d51f6a3735d297416fb99cf6af16a",
+      "bytes": 1550
+    },
+    {
+      "file": "Windows/Microsoft-VC-Runtime-2015-2022-License.docx",
+      "platform": "Windows",
+      "sha256": "f1e3d56ceb2ad68aae0711b910375009e651ac5530fa0760f0dea6e81e54fae1",
+      "bytes": 39644
+    },
+    {
+      "file": "Windows/Microsoft-VC-Runtime-2015-2022-License.txt",
+      "platform": "Windows",
+      "sha256": "ce6ee8d00c9a84d16a886f859992338bb7920ae92e35834304b9cd3c89fccd7f",
+      "bytes": 6688
+    }
+  ]
+}
