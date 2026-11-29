@@ -26,7 +26,7 @@ from embedded_toolkit.core.binary import BinaryEditor, compare_files
 from embedded_toolkit.core.files import parse_hex
 from embedded_toolkit.core.firmware import (
     FirmwareImage,
-    analyze_firmware,
+    analyze_image,
     export_binary,
     export_hex,
     export_plan,
@@ -127,13 +127,12 @@ class FirmwarePage(QWidget):
     def load_file(self, path: str) -> None:
         try:
             base = number(self.base.text()) if self.base.text().strip() else None
-            self.task.run(
-                lambda progress, cancel: (
-                    FirmwareImage.open(path, base, cancel=cancel),
-                    analyze_firmware(path, base, progress=progress, cancel=cancel),
-                ),
-                self._loaded,
-            )
+
+            def analyze(progress, cancel):
+                image = FirmwareImage.open(path, base, cancel=cancel)
+                return image, analyze_image(image, progress=progress, cancel=cancel)
+
+            self.task.run(analyze, self._loaded)
         except Exception as exc:
             error(self, exc)
 

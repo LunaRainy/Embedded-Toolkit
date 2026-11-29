@@ -1,5 +1,7 @@
 import hashlib
 import struct
+import zlib
+from dataclasses import replace
 from threading import Event
 
 import pytest
@@ -8,8 +10,10 @@ from intelhex import IntelHex
 from embedded_toolkit.core.files import CancelledError
 from embedded_toolkit.core.firmware import (
     FirmwareImage,
+    ParserLimits,
     Segment,
     analyze_firmware,
+    analyze_image,
     export_binary,
     export_hex,
     export_plan,
@@ -224,3 +228,413 @@ def test_hex_range_export_preserves_sparse_addresses(tmp_path):
     assert result.addresses() == [0x101, 0x110]
     assert result[0x101] == 2
     assert result[0x110] == 3
+
+
+def hex_record(kind, payload=b"", address=0):
+    data = bytes([len(payload)]) + address.to_bytes(2, "big") + bytes([kind]) + payload
+    return ":" + (data + bytes([-sum(data) & 255])).hex().upper() + "\n"
+
+
+def elf_section(path, index, **fields):
+    offsets = {
+        name: position * 4
+        for position, name in enumerate(
+            (
+                "name",
+                "type",
+                "flags",
+                "address",
+                "offset",
+                "size",
+                "link",
+                "info",
+                "align",
+                "entsize",
+            )
+        )
+    }
+    data = bytearray(path.read_bytes())
+    for name, value in fields.items():
+        struct.pack_into("<I", data, 0x200 + index * 40 + offsets[name], value)
+    path.write_bytes(data)
+
+
+def compressed_section(path, index, payload, *, declared=None, kind=1, extra=b""):
+    original = bytearray(path.read_bytes())
+    record = struct.pack("<III", kind, len(payload) if declared is None else declared, 1)
+    record += zlib.compress(payload) + extra
+    offset = len(original)
+    path.write_bytes(original + record)
+    elf_section(path, index, flags=0x800, offset=offset, size=len(record))
+
+
+@pytest.mark.parametrize("address_record", [2, 4])
+@pytest.mark.parametrize("start_record", [None, 3, 5])
+def test_streaming_hex_matches_intelhex_reference(tmp_path, address_record, start_record):
+    path = tmp_path / "reference.hex"
+    records = hex_record(address_record, b"\x00\x01")
+    records += hex_record(0, b"abc", 0xFFFD)
+    records += hex_record(0, b"z", 2)  # Out-of-order records remain legal.
+    if start_record is not None:
+        records += hex_record(start_record, b"\x00\x01\x00\x02")
+    path.write_text(records + hex_record(1))
+    reference = IntelHex(str(path))
+    image = FirmwareImage.open(path)
+    assert image.metadata["start_address"] == reference.start_addr
+    actual = {
+        segment.physical + index: byte
+        for segment in image.segments
+        for index, byte in enumerate(segment.data)
+    }
+    expected = {key: value for key, value in reference.todict().items() if key != "start_addr"}
+    assert actual == expected
+
+
+def test_hex_empty_eof_and_contiguous_chunk_boundaries(tmp_path, monkeypatch):
+    from embedded_toolkit.core import firmware
+
+    path = tmp_path / "empty.hex"
+    path.write_text(hex_record(0) + hex_record(1) + "\n")
+    assert FirmwareImage.open(path).segments == []
+    assert IntelHex(str(path)).segments() == []
+    path.write_text(hex_record(0, b"abc") + hex_record(0, b"def", 3) + hex_record(1))
+    monkeypatch.setattr(firmware, "CHUNK", 4)
+    image = FirmwareImage.open(path)
+    assert [segment.data for segment in image.segments] == [b"abc", b"def"]
+
+
+@pytest.mark.parametrize(
+    "text,reason",
+    [
+        ("x\n", "marker"),
+        (":X\n", "hexadecimal"),
+        (":0000\n", "byte count"),
+        (":00000001FE\n", "checksum"),
+        (hex_record(0, b"a"), "missing EOF"),
+        (hex_record(1) + hex_record(0, b"a"), "after EOF"),
+        (" " * 1025, "1024 bytes"),
+        (hex_record(6), "type/length/address"),
+        (hex_record(1, b"a"), "type/length/address"),
+        (hex_record(2, b"a"), "type/length/address"),
+        (hex_record(3, b"a"), "type/length/address"),
+        (hex_record(4, b"a"), "type/length/address"),
+        (hex_record(5, b"a"), "type/length/address"),
+        (hex_record(1, address=1), "type/length/address"),
+        (hex_record(3, bytes(4)) + hex_record(5, bytes(4)), "duplicate start"),
+        (hex_record(4, b"\xff\xff") + hex_record(0, b"ab", 0xFFFF), "32-bit"),
+        (hex_record(0, b"abc") + hex_record(0, b"bc", 1) + hex_record(1), "overlapping"),
+        (hex_record(0, b"a") + hex_record(0, b"a") + hex_record(1), "duplicate"),
+    ],
+)
+def test_malformed_hex_reports_exact_source_location(tmp_path, text, reason):
+    path = tmp_path / "bad.hex"
+    path.write_text(text)
+    with pytest.raises(ValueError, match=reason) as caught:
+        FirmwareImage.open(path)
+    assert "offset 0x" in str(caught.value)
+
+
+@pytest.mark.parametrize(
+    "field,value,text",
+    [
+        ("hex_source_bytes", 1, hex_record(1)),
+        ("hex_data_bytes", 1, hex_record(0, b"ab") + hex_record(1)),
+        ("hex_records", 1, hex_record(0, b"a") + hex_record(1)),
+        ("hex_chunks", 1, hex_record(0, b"a") + hex_record(0, b"b", 2) + hex_record(1)),
+    ],
+)
+def test_hex_resource_budgets_fail_before_unbounded_allocation(tmp_path, field, value, text):
+    path = tmp_path / "limited.hex"
+    path.write_text(text)
+    with pytest.raises(ValueError, match=field):
+        FirmwareImage.open(path, limits=replace(ParserLimits(), **{field: value}))
+    assert FirmwareImage.open(path, limits=ParserLimits()).format == "HEX"
+
+
+def test_hex_sparse_large_source_is_rejected_before_reading_records(tmp_path):
+    path = tmp_path / "huge.hex"
+    with path.open("wb") as stream:
+        stream.write(b":")
+        stream.truncate(ParserLimits().hex_source_bytes + 1)
+    with pytest.raises(ValueError, match="hex_source_bytes"):
+        FirmwareImage.open(path)
+
+
+@pytest.mark.parametrize(
+    "field",
+    [
+        "elf_sections",
+        "elf_segments",
+        "elf_table_bytes",
+        "elf_symbols",
+        "elf_name_bytes",
+        "elf_total_name_bytes",
+    ],
+)
+def test_elf_resource_budgets(tmp_path, field):
+    path = make_elf(tmp_path / "limited.elf")
+    with pytest.raises(ValueError, match="symbol count" if field == "elf_symbols" else field):
+        FirmwareImage.open(path, limits=replace(ParserLimits(), **{field: 0}))
+
+
+def test_invalid_trusted_parser_limits(tmp_path):
+    for value in (-1, True, "1"):
+        with pytest.raises(ValueError, match="ParserLimits"):
+            ParserLimits(hex_records=value)
+        path = tmp_path / "file.bin"
+        path.touch()
+        with pytest.raises(ValueError, match="max_symbols"):
+            FirmwareImage.open(path, max_symbols=value)
+
+
+def test_compressed_symbol_and_string_tables_are_bounded_and_supported(tmp_path, monkeypatch):
+    from elftools.elf.elffile import ELFFile
+
+    path = make_elf(tmp_path / "compressed.elf")
+    original = FirmwareImage.open(path)
+    raw = path.read_bytes()
+    compressed_section(path, 3, raw[0x110 : 0x110 + 38])
+    compressed_section(path, 4, raw[0x180:0x1A0])
+    compressed_section(path, 5, raw[0x1C0:0x1C6])
+    # Constructing these objects can resolve/decompress strings before limits. Do not use them.
+    monkeypatch.setattr(
+        ELFFile, "iter_sections", lambda *_: pytest.fail("unbounded section access")
+    )
+    monkeypatch.setattr(
+        ELFFile, "iter_segments", lambda *_: pytest.fail("unbounded segment access")
+    )
+    image = FirmwareImage.open(path)
+    assert image.symbols == original.symbols
+    assert [s["name"] for s in image.sections] == [s["name"] for s in original.sections]
+
+
+@pytest.mark.parametrize("target", [3, 4, 5])
+def test_declared_decompression_bomb_is_rejected_before_zlib(tmp_path, monkeypatch, target):
+    path = make_elf(tmp_path / "bomb.elf")
+    compressed_section(path, target, b"", declared=1 << 31)
+    monkeypatch.setattr(zlib, "decompressobj", lambda: pytest.fail("decompressed before preflight"))
+    with pytest.raises(ValueError, match="elf_decompressed_section_bytes") as caught:
+        FirmwareImage.open(path)
+    assert "file offset 0x" in str(caught.value)
+    if target != 3:
+        assert (".symtab" if target == 4 else ".strtab") in str(caught.value)
+
+
+def test_elf_total_decompression_budget(tmp_path):
+    path = make_elf(tmp_path / "sum.elf")
+    compressed_section(path, 1, b"abcd")
+    compressed_section(path, 3, b"abcd")
+    with pytest.raises(ValueError, match="elf_total_decompressed_bytes"):
+        FirmwareImage.open(path, limits=replace(ParserLimits(), elf_total_decompressed_bytes=4))
+
+
+@pytest.mark.parametrize("declared,extra", [(1, b""), (6, b"trailing")])
+def test_compressed_data_size_or_trailing_data_mismatch(tmp_path, declared, extra):
+    path = make_elf(tmp_path / "bad.elf")
+    compressed_section(path, 5, b"\0main\0", declared=declared, extra=extra)
+    with pytest.raises(ValueError, match="length/stream mismatch"):
+        FirmwareImage.open(path)
+
+
+def test_corrupt_compressed_string_table(tmp_path):
+    path = make_elf(tmp_path / "bad.elf")
+    compressed_section(path, 5, b"\0main\0")
+    data = bytearray(path.read_bytes())
+    data[-2:] = b"xx"
+    path.write_bytes(data)
+    with pytest.raises(ValueError, match="corrupt zlib"):
+        FirmwareImage.open(path)
+
+
+@pytest.mark.parametrize(
+    "fields,reason",
+    [
+        ({"size": 1}, "compressed section header"),
+        ({"flags": 0x802}, "ALLOC flags"),
+    ],
+)
+def test_invalid_compressed_headers(tmp_path, fields, reason):
+    path = make_elf(tmp_path / "bad.elf")
+    compressed_section(path, 5, b"\0main\0")
+    elf_section(path, 5, **fields)
+    with pytest.raises(ValueError, match=reason):
+        FirmwareImage.open(path)
+
+
+def test_unknown_elf_compression_type(tmp_path):
+    path = make_elf(tmp_path / "bad.elf")
+    compressed_section(path, 5, b"\0main\0", kind=99)
+    with pytest.raises(ValueError, match="compression type"):
+        FirmwareImage.open(path)
+
+
+@pytest.mark.parametrize(
+    "header_offset,value,reason",
+    [
+        (32, 0xFFFFFF00, "section header table"),
+        (46, 1, "section header table"),
+        (28, 0xFFFFFF00, "program header table"),
+        (42, 1, "program header table"),
+        (50, 99, "string-table index"),
+    ],
+)
+def test_elf_invalid_header_table_locations(tmp_path, header_offset, value, reason):
+    path = make_elf(tmp_path / "headers.elf")
+    data = bytearray(path.read_bytes())
+    struct.pack_into("<H" if header_offset >= 40 else "<I", data, header_offset, value)
+    path.write_bytes(data)
+    with pytest.raises(ValueError, match=reason):
+        FirmwareImage.open(path)
+
+
+@pytest.mark.parametrize(
+    "index,fields,reason",
+    [
+        (1, {"offset": 0xFFFFFF00}, "section exceeds file bounds"),
+        (1, {"address": 0xFFFFFFFF}, "runtime address overflows"),
+        (3, {"type": 1}, "not SHT_STRTAB"),
+        (4, {"entsize": 1}, "entry size"),
+        (4, {"size": 31}, "table length"),
+        (4, {"link": 99}, "link 99"),
+        (4, {"link": 1}, "link 1"),
+        (1, {"name": 9999}, "string offset"),
+    ],
+)
+def test_elf_invalid_section_and_symbol_boundaries(tmp_path, index, fields, reason):
+    path = make_elf(tmp_path / "sections.elf")
+    elf_section(path, index, **fields)
+    with pytest.raises(ValueError, match=reason) as caught:
+        FirmwareImage.open(path)
+    assert "offset" in str(caught.value)
+
+
+@pytest.mark.parametrize(
+    "offset,value,reason",
+    [
+        (16, 100, "exceed runtime memory"),
+        (8, 0xFFFFFFFF, "address overflows"),
+        (12, 0xFFFFFFFF, "address overflows"),
+    ],
+)
+def test_elf_load_segment_boundaries(tmp_path, offset, value, reason):
+    path = make_elf(tmp_path / "load.elf")
+    data = bytearray(path.read_bytes())
+    struct.pack_into("<I", data, 52 + offset, value)
+    path.write_bytes(data)
+    with pytest.raises(ValueError, match=reason):
+        FirmwareImage.open(path)
+
+
+@pytest.mark.parametrize("string_kind", ["offset", "terminator"])
+def test_elf_symbol_names_stay_within_the_linked_string_table(tmp_path, string_kind):
+    path = make_elf(tmp_path / "strings.elf")
+    data = bytearray(path.read_bytes())
+    if string_kind == "offset":
+        struct.pack_into("<I", data, 0x190, 9999)
+    else:
+        data[0x1C5] = ord("x")
+    path.write_bytes(data)
+    with pytest.raises(ValueError, match="string offset") as caught:
+        FirmwareImage.open(path)
+    assert ".symtab" in str(caught.value)
+
+
+def test_elf_extended_counts_and_empty_section_table(tmp_path):
+    path = make_elf(tmp_path / "extended.elf")
+    data = bytearray(path.read_bytes())
+    struct.pack_into("<HHH", data, 44, 0xFFFF, 40, 0)
+    struct.pack_into("<H", data, 50, 0xFFFF)
+    struct.pack_into("<III", data, 0x200 + 20, 6, 3, 1)
+    path.write_bytes(data)
+    image = FirmwareImage.open(path)
+    assert len(image.sections) == 6
+    assert image.sections[0]["file_size"] == 0
+    assert image.symbols[1]["name"] == "main"
+    path = make_elf(tmp_path / "stripped.elf")
+    data = bytearray(path.read_bytes())
+    struct.pack_into("<I", data, 32, 0)
+    struct.pack_into("<HHH", data, 46, 0, 0, 0)
+    path.write_bytes(data)
+    image = FirmwareImage.open(path)
+    assert image.sections == []
+    assert image.symbols == []
+    assert len(image.segments) == 1
+
+
+def test_source_mutation_is_detected_after_parsing_and_hashing(tmp_path, monkeypatch):
+    from elftools.elf.elffile import ELFFile
+
+    path = make_elf(tmp_path / "change.elf")
+    original = ELFFile.get_machine_arch
+
+    def change_source(elf):
+        path.write_bytes(path.read_bytes() + b"changed")
+        return original(elf)
+
+    monkeypatch.setattr(ELFFile, "get_machine_arch", change_source)
+    with pytest.raises(ValueError, match="changed during parsing"):
+        FirmwareImage.open(path)
+
+    def change_while_hashing(value):
+        path.write_bytes(path.read_bytes() + b"changed again")
+
+    with pytest.raises(ValueError, match="changed during parsing"):
+        file_hashes(path, progress=change_while_hashing)
+
+
+@pytest.mark.parametrize("file_type", ["hex", "elf"])
+def test_parser_cancellation_during_records_and_header_preflight(tmp_path, file_type):
+    class CancelAfterChecks:
+        def __init__(self, checks):
+            self.checks = checks
+
+        def is_set(self):
+            self.checks -= 1
+            return self.checks <= 0
+
+    path = tmp_path / f"cancel.{file_type}"
+    if file_type == "elf":
+        make_elf(path)
+    else:
+        path.write_text(hex_record(0, b"a") + hex_record(0, b"b", 1) + hex_record(1))
+    with pytest.raises(CancelledError):
+        FirmwareImage.open(path, cancel=CancelAfterChecks(3))
+
+
+def test_analyze_existing_image_reuses_metadata_and_rejects_changed_source(tmp_path):
+    path = make_elf(tmp_path / "reuse.elf")
+    image = FirmwareImage.open(path)
+    metadata = analyze_image(image)
+    assert metadata["sections"] is image.sections
+    assert metadata["symbols"] is image.symbols
+    assert metadata["metadata"] is image.metadata
+    path.write_bytes(path.read_bytes() + b"changed")
+    with pytest.raises(ValueError, match="changed since parsing"):
+        analyze_image(image)
+
+
+@pytest.mark.parametrize("endian", ["<", ">"])
+def test_elf64_compressed_string_table_headers(tmp_path, endian):
+    path = make_elf(tmp_path / "compressed64.elf", 64, endian)
+    data = bytearray(path.read_bytes())
+    payload = struct.pack(endian + "IIQQ", 1, 0, 6, 1) + zlib.compress(b"\0main\0")
+    section_header = 0x200 + 5 * 64
+    struct.pack_into(endian + "Q", data, section_header + 8, 0x800)
+    struct.pack_into(endian + "QQ", data, section_header + 24, len(data), len(payload))
+    path.write_bytes(data + payload)
+    image = FirmwareImage.open(path)
+    assert image.symbols[1]["name"] == "main"
+
+
+def test_hashing_detects_source_truncation_after_a_chunk(tmp_path, monkeypatch):
+    from embedded_toolkit.core import firmware
+
+    path = tmp_path / "truncate.bin"
+    path.write_bytes(b"a" * 16384)
+    monkeypatch.setattr(firmware, "CHUNK", 4096)
+
+    def truncate(value):
+        path.write_bytes(b"")
+
+    with pytest.raises(ValueError, match="truncated while hashing"):
+        file_hashes(path, progress=truncate)

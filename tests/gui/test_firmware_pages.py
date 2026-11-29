@@ -115,3 +115,24 @@ def test_flash_report_export(qtbot, tmp_path, monkeypatch):
     monkeypatch.setattr(firmware_pages, "choose_output", lambda *args: str(destination))
     page.export_merge_report()
     assert '"verified": true' in destination.read_text()
+
+
+def test_firmware_gui_parses_once_and_reuses_metadata(qtbot, tmp_path, monkeypatch):
+    source = tmp_path / "once.hex"
+    source.write_text(":03000000616263D7\n:00000001FF\n")
+    original_open = firmware_pages.FirmwareImage.open
+    calls = []
+
+    def count_open(*args, **kwargs):
+        calls.append(args[0])
+        return original_open(*args, **kwargs)
+
+    monkeypatch.setattr(firmware_pages.FirmwareImage, "open", count_open)
+    page = FirmwarePage()
+    qtbot.addWidget(page)
+    page.load_file(str(source))
+    qtbot.waitUntil(lambda: not page.task.busy)
+    assert calls == [str(source)]
+    assert page.analysis["sections"] is page.image.sections
+    assert page.analysis["symbols"] is page.image.symbols
+    assert page.analysis["metadata"] is page.image.metadata
