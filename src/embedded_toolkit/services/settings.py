@@ -74,6 +74,24 @@ class SettingsStore:
             baudrate = serial.get("baudrate", 115200)
             if type(baudrate) is not int or baudrate <= 0:
                 raise SettingsError("serial.baudrate must be a positive integer")
+            modules = value.get("modules", {})
+            if any(not isinstance(state, dict) for state in modules.values()):
+                raise SettingsError("Each saved workspace state must be an object")
+            crc = modules.get("ChecksumPage", {})
+            if crc.get("algorithm") == "Custom CRC":
+                width = crc.get("width", 32)
+                if type(width) is not int or not 1 <= width <= 64:
+                    raise SettingsError("Custom CRC width must be an integer from 1 to 64")
+            commands = modules.get("SerialPage", {}).get("commands", [])
+            if not isinstance(commands, list) or any(
+                not isinstance(command, dict)
+                or any(
+                    not isinstance(command.get(key), str)
+                    for key in ("name", "text", "mode", "ending")
+                )
+                for command in commands
+            ):
+                raise SettingsError("Saved serial commands require name/text/mode/ending strings")
             self.data.update(value)
             self.error = None
         except (OSError, ValueError) as exc:

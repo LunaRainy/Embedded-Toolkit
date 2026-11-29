@@ -49,6 +49,18 @@ def main() -> None:
         shutil.copy2(ROOT / name, output / name)
     license_dir = output / "third-party-licenses"
     license_dir.mkdir(exist_ok=True)
+    shutil.copytree(
+        ROOT / "src" / "embedded_toolkit" / "resources" / "licenses",
+        license_dir / "Qt",
+        dirs_exist_ok=True,
+    )
+    python_license = Path(sys.base_prefix) / "LICENSE.txt"
+    if not python_license.exists():
+        python_license = Path(sys.base_prefix) / "LICENSE"
+    if not python_license.exists():
+        raise FileNotFoundError("Python license not found; add it before distribution")
+    shutil.copy2(python_license, license_dir / "Python-LICENSE.txt")
+    shutil.copytree(ROOT / "docs", output / "docs", dirs_exist_ok=True)
     dependencies = {}
     for name in (
         "PySide6",
@@ -71,6 +83,9 @@ def main() -> None:
                     destination = license_dir / name / str(file).replace("..", "_")
                     destination.parent.mkdir(parents=True, exist_ok=True)
                     shutil.copy2(source, destination)
+    revision = subprocess.run(
+        ["git", "rev-parse", "HEAD"], cwd=ROOT, text=True, capture_output=True, check=False
+    )
     (output / "VERSION.json").write_text(
         json.dumps(
             {
@@ -78,6 +93,7 @@ def main() -> None:
                 "python": sys.version,
                 "platform": platform.platform(),
                 "dependencies": dependencies,
+                "source_commit": revision.stdout.strip() if revision.returncode == 0 else None,
             },
             indent=2,
         ),

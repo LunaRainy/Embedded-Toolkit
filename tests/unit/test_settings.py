@@ -36,6 +36,11 @@ def test_defaults_save_reload_recent(tmp_path):
         '{"serial": {"max_lines": "many"}}',
         '{"serial": {"baudrate": -1}}',
         '{"modules": []}',
+        '{"modules": {"ChecksumPage": []}}',
+        '{"modules": {"ChecksumPage": {"algorithm": "Custom CRC", "width": "bad"}}}',
+        '{"modules": {"SerialPage": {"commands": {}}}}',
+        '{"modules": {"SerialPage": {"commands": [null]}}}',
+        '{"modules": {"SerialPage": {"commands": [{"name": 42}]}}}',
     ],
 )
 def test_corruption_and_recovery(tmp_path, value):
