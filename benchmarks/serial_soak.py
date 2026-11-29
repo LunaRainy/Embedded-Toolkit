@@ -11,6 +11,7 @@ short runs while independent RX and raw-file hashes still verify every byte.
 import argparse
 import hashlib
 import json
+import os
 import platform
 import sys
 import tempfile
@@ -20,6 +21,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 import psutil
+from soak_support import AwakeGuard, HeartbeatFile, SchedulingMonitor
 
 from embedded_toolkit.core.files import atomic_output
 from embedded_toolkit.services.serial_service import SerialConfig, SerialService
@@ -40,7 +42,13 @@ def hash_file(path: Path) -> tuple[int, str]:
     return total, digest.hexdigest()
 
 
-def run_soak(seconds: float, baudrate: int, display_limit: int = 1000) -> dict:
+def run_soak(
+    seconds: float,
+    baudrate: int,
+    display_limit: int = 1000,
+    heartbeat_path: str | Path | None = None,
+    power_guard: dict | None = None,
+) -> dict:
     """Pace 8N1 bytes at baud/10, checking actual callback and raw-file output."""
     if not 0 < seconds <= 86400:
         raise ValueError("Soak duration must be greater than zero and at most 86400 seconds")
@@ -64,12 +72,42 @@ def run_soak(seconds: float, baudrate: int, display_limit: int = 1000) -> dict:
     sample_stop = threading.Event()
     sample_count = 0
     sample_interval = 0.01
+    started_at = datetime.now(UTC).isoformat()
+    started = time.perf_counter()
+    pacing_start = 0.0
+    pacing_completed = False
+    scheduling = SchedulingMonitor()
+    live = HeartbeatFile(heartbeat_path, "serial-service", started_at)
+    live.base["power_guard"] = dict(power_guard or {})
+    live.write({"running": True, "state": "starting", "requested_seconds": seconds})
 
     def sample() -> None:
         nonlocal peak_rss, sample_count
-        while not sample_stop.wait(sample_interval):
-            peak_rss = max(peak_rss, process.memory_info().rss)
-            sample_count += 1
+        next_live = 0.0
+        try:
+            while not sample_stop.wait(sample_interval):
+                scheduling.tick("rss_sampler", sample_interval)
+                peak_rss = max(peak_rss, process.memory_info().rss)
+                sample_count += 1
+                now = time.perf_counter()
+                if now >= next_live:
+                    live.write(
+                        {
+                            "running": True,
+                            "state": "pacing",
+                            "elapsed_seconds": now - started,
+                            "requested_seconds": seconds,
+                            "queued_bytes": queued,
+                            "tx_bytes": service.tx_bytes,
+                            "rx_bytes": received,
+                            "peak_rss_bytes": peak_rss,
+                            "last_error": service.last_error,
+                            "scheduling": scheduling.report(),
+                        }
+                    )
+                    next_live = now + 5
+        except Exception as exc:
+            errors.append(f"Sampler: {type(exc).__name__}: {exc}")
 
     def receive(data: bytes) -> None:
         nonlocal received
@@ -80,13 +118,11 @@ def run_soak(seconds: float, baudrate: int, display_limit: int = 1000) -> dict:
     work = Path("work")
     work.mkdir(exist_ok=True)
     sampler = threading.Thread(target=sample, name="soak-rss-sampler")
-    sampler.start()
-    started_at = datetime.now(UTC).isoformat()
-    started = time.perf_counter()
     pacing_elapsed = 0.0
     with tempfile.TemporaryDirectory(prefix="serial-soak-", dir=work) as directory:
         raw_path = Path(directory) / "raw-rx.bin"
         service = SerialService(config, receive)
+        sampler.start()
         try:
             service.start_recording(raw_path)
             service.start()
@@ -96,14 +132,19 @@ def run_soak(seconds: float, baudrate: int, display_limit: int = 1000) -> dict:
                     raise RuntimeError(service.last_error or "Loopback connection timed out")
                 time.sleep(0.005)
             pacing_start = time.perf_counter()
+            scheduling.tick("writer", block_size / rate)
             next_heartbeat = pacing_start + 30
             while queued < planned_bytes:
                 if service.last_error or not service.connected:
                     raise RuntimeError(service.last_error or "Loopback disconnected")
+                if errors:
+                    raise RuntimeError(errors[0])
                 deadline = pacing_start + queued / rate
                 delay = deadline - time.perf_counter()
                 if delay > 0:
                     time.sleep(delay)
+                scheduling.tick("writer", block_size / rate)
+                scheduling.check_deadline(deadline)
                 data = pattern_bytes(queued, min(block_size, planned_bytes - queued))
                 service.send(data)
                 tx_digest.update(data)
@@ -127,7 +168,10 @@ def run_soak(seconds: float, baudrate: int, display_limit: int = 1000) -> dict:
             delay = pacing_start + seconds - time.perf_counter()
             if delay > 0:
                 time.sleep(delay)
+            scheduling.tick("writer", block_size / rate)
+            scheduling.ensure_healthy()
             pacing_elapsed = time.perf_counter() - pacing_start
+            pacing_completed = True
             deadline = time.perf_counter() + 5
             while received < queued and time.perf_counter() < deadline:
                 if service.last_error or not service.running:
@@ -138,6 +182,8 @@ def run_soak(seconds: float, baudrate: int, display_limit: int = 1000) -> dict:
         except (Exception, KeyboardInterrupt) as exc:
             errors.append(f"{type(exc).__name__}: {exc}")
         finally:
+            if pacing_start:
+                pacing_elapsed = time.perf_counter() - pacing_start
             try:
                 service.stop()
             except Exception as exc:
@@ -164,13 +210,24 @@ def run_soak(seconds: float, baudrate: int, display_limit: int = 1000) -> dict:
             errors.append("Raw recording length/SHA-256 does not match the queued input")
         return {
             "backend": "loop://",
+            "pid": os.getpid(),
+            "finished_utc": datetime.now(UTC).isoformat(),
             "backend_source_sha256": backend_source_sha256,
             "hardware": False,
-            "passed": not errors and callback_verified and raw_verified,
+            "passed": not errors
+            and callback_verified
+            and raw_verified
+            and pacing_completed
+            and not scheduling.report()["gap_count"],
             "requested_seconds": seconds,
             "pacing_elapsed_seconds": pacing_elapsed,
             "total_elapsed_seconds": elapsed,
-            "is_full_60_minute_run": seconds >= 3600 and pacing_elapsed >= 3600,
+            "is_full_60_minute_run": seconds >= 3600
+            and pacing_completed
+            and pacing_elapsed >= 3600
+            and not scheduling.report()["gap_count"],
+            "pacing_completed": pacing_completed,
+            "scheduling": scheduling.report(),
             "started_utc": started_at,
             "platform": platform.platform(),
             "python": sys.version,
@@ -215,14 +272,36 @@ def main() -> int:
     parser.add_argument("--baudrate", type=int, default=115200)
     parser.add_argument("--display-limit", type=int, default=1000)
     parser.add_argument("--output", type=Path, default=Path("docs/SERIAL_SOAK.json"))
+    parser.add_argument("--heartbeat", type=Path, default=Path("work/SERIAL_SERVICE_LIVE.json"))
     args = parser.parse_args()
     try:
-        result = run_soak(args.seconds, args.baudrate, args.display_limit)
+        with AwakeGuard() as guard:
+            result = run_soak(
+                args.seconds, args.baudrate, args.display_limit, args.heartbeat, guard.status
+            )
+        result["power_guard"] = guard.status
     except ValueError as exc:
         parser.error(str(exc))
     args.output.parent.mkdir(parents=True, exist_ok=True)
     with atomic_output(args.output, overwrite=True) as output:
         output.write(json.dumps(result, indent=2).encode("utf-8"))
+    HeartbeatFile(args.heartbeat, "serial-service", result["started_utc"]).write(
+        {
+            "running": False,
+            "state": "completed",
+            "passed": result["passed"],
+            "finished_utc": result["finished_utc"],
+            "requested_seconds": result["requested_seconds"],
+            "pacing_elapsed_seconds": result["pacing_elapsed_seconds"],
+            "is_full_60_minute_run": result["is_full_60_minute_run"],
+            "report": str(args.output),
+            "tx_bytes": result["tx_bytes"],
+            "rx_bytes": result["received_bytes"],
+            "scheduling": result["scheduling"],
+            "power_guard": result["power_guard"],
+            "errors": result["errors"],
+        }
+    )
     print(json.dumps(result, indent=2))
     return 0 if result["passed"] else 1
 

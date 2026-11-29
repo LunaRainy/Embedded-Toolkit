@@ -28,6 +28,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 import psutil  # noqa: E402
 from PySide6.QtCore import Qt, QTimer, qVersion  # noqa: E402
 from PySide6.QtWidgets import QApplication  # noqa: E402
+from soak_support import AwakeGuard, HeartbeatFile, SchedulingMonitor  # noqa: E402
 
 from embedded_toolkit.app import MainWindow  # noqa: E402
 from embedded_toolkit.core.files import atomic_output  # noqa: E402
@@ -56,7 +57,13 @@ def hash_file(path: Path) -> tuple[int, str]:
     return size, digest.hexdigest()
 
 
-def run_soak(seconds: float, baudrate: int, display_limit: int = 1000) -> dict:
+def run_soak(
+    seconds: float,
+    baudrate: int,
+    display_limit: int = 1000,
+    heartbeat_path: str | Path | None = None,
+    power_guard: dict | None = None,
+) -> dict:
     if not 0 < seconds <= 86400:
         raise ValueError("Duration must be greater than zero and at most 86400 seconds")
     if baudrate <= 0 or not 100 <= display_limit <= 1000000:
@@ -83,6 +90,7 @@ def run_soak(seconds: float, baudrate: int, display_limit: int = 1000) -> dict:
     errors: list[str] = []
     writer_started = 0.0
     pacing_elapsed = 0.0
+    pacing_completed = False
     writer_finished = 0.0
     heartbeat_delays: list[float] = []
     heartbeat_interval = 0.1
@@ -91,6 +99,10 @@ def run_soak(seconds: float, baudrate: int, display_limit: int = 1000) -> dict:
     peak_rss = baseline_rss
     started_utc = datetime.now(UTC).isoformat()
     total_start = time.perf_counter()
+    scheduling = SchedulingMonitor()
+    live = HeartbeatFile(heartbeat_path, "serial-gui", started_utc)
+    live.base["power_guard"] = dict(power_guard or {})
+    live.write({"running": True, "state": "starting", "requested_seconds": seconds})
     parser = StreamParser(ProtocolConfig())
     application = QApplication(["embedded-toolkit-gui-soak"])
     application.setApplicationName("Embedded Toolkit GUI Soak")
@@ -163,7 +175,7 @@ def run_soak(seconds: float, baudrate: int, display_limit: int = 1000) -> dict:
         service.start_recording(raw_path)
 
         def write_frames() -> None:
-            nonlocal queued_bytes, writer_started, pacing_elapsed, writer_finished
+            nonlocal queued_bytes, writer_started, pacing_elapsed, writer_finished, pacing_completed
             sequence = 0
             try:
                 deadline = time.perf_counter() + 5
@@ -172,10 +184,14 @@ def run_soak(seconds: float, baudrate: int, display_limit: int = 1000) -> dict:
                         raise RuntimeError(service.last_error or "Loopback connection timed out")
                     stop.wait(0.005)
                 writer_started = time.perf_counter()
+                scheduling.tick("writer", frames_per_block * 32 / rate)
                 while sequence < planned_frames and not stop.is_set():
-                    delay = writer_started + queued_bytes / rate - time.perf_counter()
+                    frame_deadline = writer_started + queued_bytes / rate
+                    delay = frame_deadline - time.perf_counter()
                     if delay > 0 and stop.wait(delay):
                         break
+                    scheduling.tick("writer", frames_per_block * 32 / rate)
+                    scheduling.check_deadline(frame_deadline)
                     count = min(frames_per_block, planned_frames - sequence)
                     data = b"".join(make_frame(sequence + index) for index in range(count))
                     service.send(data)
@@ -185,10 +201,15 @@ def run_soak(seconds: float, baudrate: int, display_limit: int = 1000) -> dict:
                 delay = writer_started + seconds - time.perf_counter()
                 if delay > 0:
                     stop.wait(delay)
+                scheduling.tick("writer", frames_per_block * 32 / rate)
+                scheduling.ensure_healthy()
                 pacing_elapsed = time.perf_counter() - writer_started
+                pacing_completed = sequence == planned_frames and not stop.is_set()
             except Exception as exc:
                 errors.append(f"Writer: {type(exc).__name__}: {exc}")
             finally:
+                if writer_started:
+                    pacing_elapsed = time.perf_counter() - writer_started
                 writer_finished = time.perf_counter()
                 writer_done.set()
 
@@ -196,14 +217,43 @@ def run_soak(seconds: float, baudrate: int, display_limit: int = 1000) -> dict:
         writer.start()
         last_heartbeat = time.perf_counter()
         last_report = last_heartbeat
+        next_live = last_heartbeat
+        scheduling.tick("qt_heartbeat", heartbeat_interval)
 
         def heartbeat() -> None:
-            nonlocal peak_rss, last_heartbeat, last_report
+            nonlocal peak_rss, last_heartbeat, last_report, next_live
             now = time.perf_counter()
             heartbeat_delays.append(max(0, now - last_heartbeat - heartbeat_interval))
             last_heartbeat = now
             peak_rss = max(peak_rss, process.memory_info().rss)
-            if now - last_report >= 60:
+            scheduling.tick("qt_heartbeat", heartbeat_interval)
+            if now >= next_live:
+                live.write(
+                    {
+                        "running": True,
+                        "state": "pacing" if not writer_done.is_set() else "draining",
+                        "elapsed_seconds": now - total_start,
+                        "requested_seconds": seconds,
+                        "queued_bytes": queued_bytes,
+                        "tx_bytes": service.tx_bytes,
+                        "rx_bytes": service.rx_bytes,
+                        "parsed_frames": parsed_frames,
+                        "forwarded_gui_bytes": forwarded_bytes,
+                        "peak_rss_bytes": peak_rss,
+                        "last_error": service.last_error,
+                        "live_backlog_dropped_bytes": serial_page._live_dropped,
+                        "scheduling": scheduling.report(),
+                    }
+                )
+                next_live = now + 5
+            try:
+                scheduling.ensure_healthy()
+            except RuntimeError as exc:
+                errors.append(str(exc))
+                stop.set()
+                application.quit()
+                return
+            if now - last_report >= 30:
                 print(
                     f"GUI soak {now - total_start:.1f}s: TX={service.tx_bytes} "
                     f"RX={service.rx_bytes} protocol={parsed_frames} RSS={peak_rss}",
@@ -294,7 +344,9 @@ def run_soak(seconds: float, baudrate: int, display_limit: int = 1000) -> dict:
             return delays[min(len(delays) - 1, int(len(delays) * fraction))] if delays else 0
 
         result = {
-            "passed": not errors,
+            "passed": not errors and pacing_completed and not scheduling.report()["gap_count"],
+            "pid": os.getpid(),
+            "finished_utc": datetime.now(UTC).isoformat(),
             "backend": "loop://",
             "hardware": False,
             "gui": "actual MainWindow / SerialPage / ProtocolPage",
@@ -303,7 +355,12 @@ def run_soak(seconds: float, baudrate: int, display_limit: int = 1000) -> dict:
             "requested_seconds": seconds,
             "pacing_elapsed_seconds": pacing_elapsed,
             "total_elapsed_seconds": time.perf_counter() - total_start,
-            "is_full_60_minute_run": seconds >= 3600 and pacing_elapsed >= 3600,
+            "is_full_60_minute_run": seconds >= 3600
+            and pacing_completed
+            and pacing_elapsed >= 3600
+            and not scheduling.report()["gap_count"],
+            "pacing_completed": pacing_completed,
+            "scheduling": scheduling.report(),
             "started_utc": started_utc,
             "platform": platform.platform(),
             "python": sys.version,
@@ -372,14 +429,37 @@ def main() -> int:
     arguments.add_argument("--baudrate", type=int, default=115200)
     arguments.add_argument("--display-limit", type=int, default=1000)
     arguments.add_argument("--output", type=Path, default=Path("docs/SERIAL_GUI_SOAK.json"))
+    arguments.add_argument("--heartbeat", type=Path, default=Path("work/SERIAL_GUI_LIVE.json"))
     args = arguments.parse_args()
     try:
-        report = run_soak(args.seconds, args.baudrate, args.display_limit)
+        with AwakeGuard() as guard:
+            report = run_soak(
+                args.seconds, args.baudrate, args.display_limit, args.heartbeat, guard.status
+            )
+        report["power_guard"] = guard.status
     except ValueError as exc:
         arguments.error(str(exc))
     args.output.parent.mkdir(parents=True, exist_ok=True)
     with atomic_output(args.output, overwrite=True) as stream:
         stream.write(json.dumps(report, indent=2).encode("utf-8"))
+    HeartbeatFile(args.heartbeat, "serial-gui", report["started_utc"]).write(
+        {
+            "running": False,
+            "state": "completed",
+            "passed": report["passed"],
+            "finished_utc": report["finished_utc"],
+            "requested_seconds": report["requested_seconds"],
+            "pacing_elapsed_seconds": report["pacing_elapsed_seconds"],
+            "is_full_60_minute_run": report["is_full_60_minute_run"],
+            "report": str(args.output),
+            "tx_bytes": report["actual_tx_bytes"],
+            "rx_bytes": report["actual_rx_bytes"],
+            "parsed_frames": report["parsed_frames"],
+            "scheduling": report["scheduling"],
+            "power_guard": report["power_guard"],
+            "errors": report["errors"],
+        }
+    )
     print(json.dumps(report, indent=2), flush=True)
     return 0 if report["passed"] else 1
 
