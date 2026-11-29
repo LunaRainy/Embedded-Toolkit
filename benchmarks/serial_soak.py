@@ -46,6 +46,8 @@ def run_soak(seconds: float, baudrate: int, display_limit: int = 1000) -> dict:
         raise ValueError("Soak duration must be greater than zero and at most 86400 seconds")
     config = SerialConfig("loop://", baudrate=baudrate, display_limit=display_limit)
     config.validate()
+    backend_source = Path(sys.modules[SerialService.__module__].__file__)
+    backend_source_sha256 = hashlib.sha256(backend_source.read_bytes()).hexdigest()
     rate = baudrate / 10
     planned_bytes = int(seconds * rate)
     if planned_bytes < 1:
@@ -94,6 +96,7 @@ def run_soak(seconds: float, baudrate: int, display_limit: int = 1000) -> dict:
                     raise RuntimeError(service.last_error or "Loopback connection timed out")
                 time.sleep(0.005)
             pacing_start = time.perf_counter()
+            next_heartbeat = pacing_start + 30
             while queued < planned_bytes:
                 if service.last_error or not service.connected:
                     raise RuntimeError(service.last_error or "Loopback disconnected")
@@ -105,6 +108,21 @@ def run_soak(seconds: float, baudrate: int, display_limit: int = 1000) -> dict:
                 service.send(data)
                 tx_digest.update(data)
                 queued += len(data)
+                now = time.perf_counter()
+                if now >= next_heartbeat:
+                    print(
+                        json.dumps(
+                            {
+                                "elapsed_seconds": now - pacing_start,
+                                "queued_bytes": queued,
+                                "received_bytes": received,
+                                "rss_bytes": process.memory_info().rss,
+                                "last_error": service.last_error,
+                            }
+                        ),
+                        flush=True,
+                    )
+                    next_heartbeat = now + 30
             # Keep the observation window open for the entire requested interval.
             delay = pacing_start + seconds - time.perf_counter()
             if delay > 0:
@@ -146,6 +164,7 @@ def run_soak(seconds: float, baudrate: int, display_limit: int = 1000) -> dict:
             errors.append("Raw recording length/SHA-256 does not match the queued input")
         return {
             "backend": "loop://",
+            "backend_source_sha256": backend_source_sha256,
             "hardware": False,
             "passed": not errors and callback_verified and raw_verified,
             "requested_seconds": seconds,
