@@ -6,6 +6,7 @@ import platform
 import shutil
 import subprocess
 import sys
+import sysconfig
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -14,6 +15,8 @@ from embedded_toolkit import __version__  # noqa: E402
 
 
 def main() -> None:
+    # Keep native builds separate when Windows and WSL share this checkout.
+    native_dist = ROOT / "dist" / platform.system()
     subprocess.run(
         [
             sys.executable,
@@ -25,6 +28,10 @@ def main() -> None:
             "--onedir",
             "--name",
             "EmbeddedToolkit",
+            "--distpath",
+            str(native_dist),
+            "--workpath",
+            str(ROOT / "build" / platform.system()),
             "--paths",
             str(ROOT / "src"),
             "--hidden-import",
@@ -44,7 +51,7 @@ def main() -> None:
         cwd=ROOT,
         check=True,
     )
-    output = ROOT / "dist" / "EmbeddedToolkit"
+    output = native_dist / "EmbeddedToolkit"
     for name in ("LICENSE", "README.md", "README.zh-CN.md", "THIRD_PARTY_NOTICES.md"):
         shutil.copy2(ROOT / name, output / name)
     license_dir = output / "third-party-licenses"
@@ -54,10 +61,19 @@ def main() -> None:
         license_dir / "Qt",
         dirs_exist_ok=True,
     )
-    python_license = Path(sys.base_prefix) / "LICENSE.txt"
-    if not python_license.exists():
-        python_license = Path(sys.base_prefix) / "LICENSE"
-    if not python_license.exists():
+    python_license = next(
+        (
+            path
+            for path in (
+                Path(sys.base_prefix) / "LICENSE.txt",
+                Path(sys.base_prefix) / "LICENSE",
+                Path(sysconfig.get_path("stdlib")) / "LICENSE.txt",
+            )
+            if path.exists()
+        ),
+        None,
+    )
+    if python_license is None:
         raise FileNotFoundError("Python license not found; add it before distribution")
     shutil.copy2(python_license, license_dir / "Python-LICENSE.txt")
     shutil.copytree(ROOT / "docs", output / "docs", dirs_exist_ok=True)
