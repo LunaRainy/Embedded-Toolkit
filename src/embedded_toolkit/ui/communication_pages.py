@@ -945,6 +945,9 @@ class LogsPage(QWidget):
         if not self.path:
             self.status.setText(tr("请先打开日志", "Open a log first"))
             return
+        # Freeze raw follow while showing a filtered result, so subsequent timer
+        # polls cannot append unfiltered records to a search preview.
+        self.tail.setChecked(False)
         try:
             query = self.query()
             query.validate()

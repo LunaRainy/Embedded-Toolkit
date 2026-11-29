@@ -160,3 +160,23 @@ def test_log_copy_uses_full_model_preview_not_paint_prefix(qtbot, qapp):
     assert qapp.clipboard().text() == text
     assert "256" in page.status.text()
     page.shutdown()
+
+
+def test_log_scan_pauses_raw_follow(qtbot, tmp_path):
+    source = tmp_path / "scan.log"
+    source.write_text("INFO first\nERROR needle\n")
+    page = LogsPage()
+    qtbot.addWidget(page)
+    page.tail_timer.stop()
+    page.path = str(source)
+    page.tail.setChecked(True)
+    page.follow()
+    qtbot.waitUntil(lambda: not page.task.busy)
+    assert page.follower is not None
+    page.keywords.setText("needle")
+    page.scan()
+    qtbot.waitUntil(lambda: not page.task.busy)
+    assert not page.tail.isChecked()
+    assert page.follower is None
+    assert [record.text for record in page.records] == ["ERROR needle"]
+    page.shutdown()
