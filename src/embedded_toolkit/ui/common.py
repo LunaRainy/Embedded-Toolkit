@@ -5,7 +5,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from PySide6.QtCore import QObject, QRunnable, Qt, QThreadPool, Signal, Slot
+from PySide6.QtCore import QObject, QRunnable, Qt, QThreadPool, QTimer, Signal, Slot
 from PySide6.QtGui import QFontDatabase
 from PySide6.QtWidgets import (
     QFileDialog,
@@ -67,6 +67,9 @@ class WorkerSignals(QObject):
 class Worker(QRunnable):
     def __init__(self, function: Callable, cancel: threading.Event):
         super().__init__()
+        # Keep destruction in the GUI thread after the pool has returned from
+        # run(). Qt auto-deletion can race Shiboken's deferred wrapper deletion.
+        self.setAutoDelete(False)
         self.function = function
         self.cancel = cancel
         self.signals = WorkerSignals()
@@ -93,6 +96,11 @@ class TaskPanel(QWidget):
         super().__init__(parent)
         self.cancel_event = threading.Event()
         self.worker: Worker | None = None
+        self.pool = QThreadPool(self)
+        self.pool.setMaxThreadCount(1)
+        self._finish_timer = QTimer(self)
+        self._finish_timer.setSingleShot(True)
+        self._finish_timer.timeout.connect(self._finished)
         self.busy = False
         self.result_callback: Callable | None = None
         self._disabled: list[QWidget] = []
@@ -138,7 +146,7 @@ class TaskPanel(QWidget):
             ]
             for widget in self._disabled:
                 widget.setEnabled(False)
-        QThreadPool.globalInstance().start(self.worker)
+        self.pool.start(self.worker)
         return True
 
     @Slot(object)
@@ -153,11 +161,17 @@ class TaskPanel(QWidget):
 
     @Slot()
     def _finished(self) -> None:
+        # finished is emitted inside run(), before QThreadPool has unwound its
+        # virtual call. Retain the runnable and busy state until that is done.
+        if not self.pool.waitForDone(0):
+            self._finish_timer.start(1)
+            return
         self.busy = False
         self.cancel_button.setEnabled(False)
         for widget in self._disabled:
             widget.setEnabled(True)
         self._disabled = []
+        self.result_callback = None
         self.worker = None
 
 
