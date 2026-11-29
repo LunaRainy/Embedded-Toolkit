@@ -683,10 +683,12 @@ class FlashPage(QWidget):
         self.layout_editor = FlashLayoutEditor()
         self.config = self.layout_editor.json_editor
         self.output = editor(readonly=True)
+        self.output.setMinimumWidth(250)
         splitter.addWidget(self.layout_editor)
         splitter.addWidget(self.output)
         splitter.setStretchFactor(0, 3)
         splitter.setStretchFactor(1, 1)
+        splitter.setSizes([800, 300])
         layout.addWidget(splitter, 1)
         self.task = TaskPanel()
         layout.addWidget(self.task)
