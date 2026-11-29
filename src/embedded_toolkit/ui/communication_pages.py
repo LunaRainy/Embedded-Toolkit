@@ -8,9 +8,10 @@ from collections import deque
 from dataclasses import asdict
 from pathlib import Path
 
-from PySide6.QtCore import QTimer, Signal
-from PySide6.QtGui import QColor, QTextCharFormat, QTextCursor
+from PySide6.QtCore import Qt, QTimer, Signal
+from PySide6.QtGui import QAction, QColor, QKeySequence, QTextCharFormat, QTextCursor
 from PySide6.QtWidgets import (
+    QApplication,
     QCheckBox,
     QComboBox,
     QFormLayout,
@@ -28,6 +29,7 @@ from PySide6.QtWidgets import (
 )
 
 from embedded_toolkit.core.files import CancelledError, parse_hex
+from embedded_toolkit.core.log_follow import LogFollower
 from embedded_toolkit.core.logs import (
     LogQuery,
     detect_encoding,
@@ -52,6 +54,7 @@ from embedded_toolkit.ui.common import (
     safe_save_text,
     tr,
 )
+from embedded_toolkit.ui.log_views import LogHighlightDelegate
 
 
 def combo(items: list[str], current: str | None = None, editable: bool = False) -> QComboBox:
@@ -728,8 +731,10 @@ class LogsPage(QWidget):
         self.next_offset = 0
         self.page_history = [0]
         self.records = []
-        self.highlight = ""
-        self.highlight_all = False
+        self.follower: LogFollower | None = None
+        self._follow_signature = None
+        self._replace_partial_record = False
+        self._highlight_error_shown = ""
         layout = page_layout(
             self,
             tr("日志分析", "Log analyzer"),
@@ -793,6 +798,7 @@ class LogsPage(QWidget):
         filters.addRow(tr("日志格式", "Log format"), levels)
         layout.addLayout(filters)
         buttons = QHBoxLayout()
+        paging = QHBoxLayout()
         for text, handler in [
             (tr("扫描 / 统计", "Scan / statistics"), self.scan),
             (tr("导出全部匹配记录", "Export all matches"), self.export),
@@ -802,19 +808,34 @@ class LogsPage(QWidget):
         ]:
             button = QPushButton(text)
             button.clicked.connect(handler)
-            buttons.addWidget(button)
-        self.tail = QCheckBox(tr("实时追踪", "Follow"))
+            target = (
+                paging if handler in (self.previous_page, self.next_page, self.delta) else buttons
+            )
+            target.addWidget(button)
+        copy_button = QPushButton(tr("复制所选记录", "Copy selected records"))
+        copy_button.clicked.connect(self.copy_records)
+        paging.addWidget(copy_button)
+        self.tail = QCheckBox(tr("实时追踪原始记录", "Follow raw"))
         self.tail.toggled.connect(self.start_following)
         buttons.addWidget(self.tail)
         layout.addLayout(buttons)
+        layout.addLayout(paging)
         tabs = QTabWidget()
         self.table = QTableWidget(0, 4)
         self.table.setHorizontalHeaderLabels(
             [tr("偏移", "Offset"), tr("时间", "Timestamp"), tr("级别", "Level"), tr("日志", "Log")]
         )
         self.table.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
+        self.table.setSelectionMode(QTableWidget.SelectionMode.ExtendedSelection)
         self.table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
         self.table.horizontalHeader().setStretchLastSection(True)
+        self.log_delegate = LogHighlightDelegate(self.table)
+        self.table.setItemDelegateForColumn(3, self.log_delegate)
+        copy_action = QAction(tr("复制所选记录", "Copy selected records"), self.table)
+        copy_action.setShortcut(QKeySequence.StandardKey.Copy)
+        copy_action.setShortcutContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
+        copy_action.triggered.connect(self.copy_records)
+        self.table.addAction(copy_action)
         self.statistics = editor(readonly=True)
         tabs.addTab(self.table, tr("记录", "Records"))
         tabs.addTab(self.statistics, tr("统计", "Statistics"))
@@ -837,8 +858,12 @@ class LogsPage(QWidget):
         )
 
     def open_log(self) -> None:
+        if self.task.busy:
+            self.status.setText(tr("请等待当前任务结束", "Wait for the active task"))
+            return
         path = choose_input(self, "Logs (*.txt *.log);;All files (*)")
         if path:
+            self._close_follower()
             self.path = path
             self.file_label.setText(path)
             self.page_history = [0]
@@ -857,12 +882,6 @@ class LogsPage(QWidget):
                 ]
             ):
                 item = QTableWidgetItem(text)
-                if col == 3 and (
-                    self.highlight_all
-                    or self.highlight
-                    and self.highlight.casefold() in text.casefold()
-                ):
-                    item.setBackground(QColor("#c6a84d"))
                 self.table.setItem(row, col, item)
         self.status.setText(f"{len(records)} records · next offset 0x{self.next_offset:X}")
 
@@ -870,9 +889,10 @@ class LogsPage(QWidget):
         if not self.path or self.task.busy:
             return
         path = self.path
-        self.highlight_all = False
         try:
             encoding = self.effective_encoding()
+            query = self.query()
+            self.log_delegate.set_query(query)
         except Exception as exc:
             self.status.setText(str(exc))
             return
@@ -880,6 +900,7 @@ class LogsPage(QWidget):
         def show(value):
             records, self.next_offset = value
             self.show_records(records)
+            self._close_follower()
 
         complete_only = self.tail.isChecked()
         self.task.run(
@@ -918,6 +939,9 @@ class LogsPage(QWidget):
         )
 
     def scan(self, output: str | None = None) -> None:
+        if self.task.busy:
+            self.status.setText(tr("请等待当前任务结束", "Wait for the active task"))
+            return
         if not self.path:
             self.status.setText(tr("请先打开日志", "Open a log first"))
             return
@@ -926,8 +950,7 @@ class LogsPage(QWidget):
             query.validate()
             encoding = self.effective_encoding()
             path = self.path
-            self.highlight = query.keywords[0] if query.keywords else ""
-            self.highlight_all = bool(query.pattern)
+            self.log_delegate.set_query(query)
 
             def show(summary):
                 self.show_records(summary.preview)
@@ -983,24 +1006,111 @@ class LogsPage(QWidget):
         except Exception as exc:
             self.status.setText(str(exc))
 
+    def copy_records(self) -> None:
+        rows = sorted({item.row() for item in self.table.selectedItems()})
+        if not rows:
+            self.status.setText(tr("请先选择日志记录", "Select log records first"))
+            return
+        records = [self.records[row] for row in rows]
+        if sum(len(record.text) for record in records) > 16 * 1024 * 1024:
+            self.status.setText(
+                tr(
+                    "复制内容超过16MiB，请减少选择或导出文件。",
+                    "Copy exceeds 16 MiB; select fewer records or export a file.",
+                )
+            )
+            return
+        QApplication.clipboard().setText("\n".join(record.text for record in records))
+        self.status.setText(
+            tr("已复制所选记录", "Selected records copied")
+            + (
+                tr(
+                    "；超长记录仅复制256KiB预览，请导出原始数据。",
+                    "; long records copy their 256 KiB preview; export for full data.",
+                )
+                if any(record.truncated for record in records)
+                else ""
+            )
+        )
+
     def follow(self) -> None:
-        if self.tail.isChecked() and self.path and not self.task.busy:
-            try:
-                size = Path(self.path).stat().st_size
-                if size < self.next_offset:
-                    self.next_offset = 0
-                    self.status.setText(
-                        tr("文件已截断，重新追踪", "File truncated; restarting follow")
-                    )
-                if size > self.next_offset:
-                    self.load_page(self.next_offset)
-            except OSError as exc:
-                self.tail.setChecked(False)
-                self.status.setText(str(exc))
+        if (
+            self.log_delegate.last_error
+            and self._highlight_error_shown != self.log_delegate.last_error
+        ):
+            self._highlight_error_shown = self.log_delegate.last_error
+            self.status.setText(self.log_delegate.last_error)
+        if self.task.busy:
+            return
+        if not self.tail.isChecked() or not self.path:
+            self._close_follower()
+            return
+        try:
+            query = self.query()
+            query.validate()
+            signature = (self.path, self.encoding.text(), query)
+            if self.follower is None or signature != self._follow_signature:
+                offset = self.follower.offset if self.follower else self.next_offset
+                self._close_follower()
+                if self.records and not self.records[-1].complete:
+                    offset = self.records[-1].offset
+                    self._replace_partial_record = True
+                preference = self.encoding.text().strip()
+                encoding = "auto" if preference.lower() == "auto" else preference
+                self.follower = LogFollower(
+                    self.path, encoding=encoding, query=query, offset=offset
+                )
+                self._follow_signature = signature
+                self.log_delegate.set_query(query)
+            follower = self.follower
+
+            def show(batch):
+                self.next_offset = batch.offset
+                if batch.records:
+                    # Keep a bounded display of recent records across polls. Full
+                    # contents stay in the source file and can be scanned/exported.
+                    previous = self.records[:-1] if self._replace_partial_record else self.records
+                    self._replace_partial_record = False
+                    self.show_records((previous + batch.records)[-1000:])
+                    self.table.scrollToBottom()
+                text = f"Follow raw · next=0x{batch.offset:X}, pending={batch.pending_bytes} B" + (
+                    " · " + "; ".join(batch.events) if batch.events else ""
+                )
+                self.status.setText(text)
+
+            self.task.run(lambda progress, cancel: follower.poll(limit=500, cancel=cancel), show)
+        except Exception as exc:
+            self.tail.setChecked(False)
+            self._close_follower()
+            self.status.setText(str(exc))
 
     def start_following(self, enabled: bool) -> None:
-        if enabled and self.records and not self.records[-1].complete:
-            self.next_offset = self.records[-1].offset
+        if enabled:
+            if self.records and not self.records[-1].complete:
+                self.next_offset = self.records[-1].offset
+            self.status.setText(
+                tr(
+                    "从当前偏移追踪原始记录；使用扫描执行过滤。",
+                    "Following raw records from the current offset; use Scan to filter.",
+                )
+            )
+        elif not self.task.busy:
+            self._close_follower()
+
+    def _close_follower(self) -> None:
+        if self.follower is not None:
+            self.follower.close()
+            self.follower = None
+        self._follow_signature = None
+        self._replace_partial_record = False
+
+    def shutdown(self) -> None:
+        self.tail_timer.stop()
+        self.tail.setChecked(False)
+        if self.task.busy:
+            self.task.cancel_event.set()
+        else:
+            self._close_follower()
 
     def save_state(self) -> dict:
         return {

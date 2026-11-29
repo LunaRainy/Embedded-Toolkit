@@ -83,3 +83,80 @@ def test_logs_page_scan_and_delta(qtbot, tmp_path):
     page.table.selectRow(1)
     page.delta()
     assert "1.000000" in page.status.text()
+
+
+def test_log_follow_page_partial_rotation_and_shutdown(qtbot, tmp_path):
+    source = tmp_path / "follow.log"
+    source.write_bytes(b"INFO first\nERROR partial")
+    page = LogsPage()
+    qtbot.addWidget(page)
+    page.tail_timer.stop()
+    page.path = str(source)
+    page.load_page(0)
+    qtbot.waitUntil(lambda: not page.task.busy)
+    assert len(page.records) == 2
+    assert not page.records[-1].complete
+    page.tail.setChecked(True)
+    page.follow()
+    qtbot.waitUntil(lambda: not page.task.busy)
+    with source.open("ab") as output:
+        output.write(b" continued\n")
+    page.follow()
+    qtbot.waitUntil(lambda: not page.task.busy)
+    assert [record.text for record in page.records] == ["INFO first", "ERROR partial continued"]
+    with source.open("ab") as output:
+        output.write(b"WARN old partial")
+    page.follow()
+    qtbot.waitUntil(lambda: not page.task.busy)
+    source.rename(tmp_path / "rotated.log")
+    source.write_bytes(b"INFO replacement\n")
+    for _ in range(3):
+        page.follow()
+        qtbot.waitUntil(lambda: not page.task.busy)
+    assert "WARN old partial" in [record.text for record in page.records]
+    assert "INFO replacement" in [record.text for record in page.records]
+    page.shutdown()
+    assert page.follower is None
+
+
+def test_log_follow_missing_path_gap_and_highlighting(qtbot, tmp_path):
+    source = tmp_path / "gap.log"
+    source.write_text("INFO needle <tag>\n")
+    page = LogsPage()
+    qtbot.addWidget(page)
+    page.tail_timer.stop()
+    page.path = str(source)
+    page.keywords.setText("needle,tag")
+    page.load_page(0)
+    qtbot.waitUntil(lambda: not page.task.busy)
+    assert page.table.itemDelegateForColumn(3) is page.log_delegate
+    assert len(page.log_delegate.formats("INFO needle <tag>")) == 2
+    page.tail.setChecked(True)
+    page.follow()
+    qtbot.waitUntil(lambda: not page.task.busy)
+    source.rename(tmp_path / "old.log")
+    page.follow()
+    qtbot.waitUntil(lambda: not page.task.busy)
+    assert page.tail.isChecked()
+    source.write_text("ERROR 新日志\n", encoding="utf-16")
+    for _ in range(2):
+        page.follow()
+        qtbot.waitUntil(lambda: not page.task.busy)
+    assert page.records[-1].text == "ERROR 新日志"
+    page.tail.setChecked(False)
+    assert page.follower is None
+    page.shutdown()
+
+
+def test_log_copy_uses_full_model_preview_not_paint_prefix(qtbot, qapp):
+    page = LogsPage()
+    qtbot.addWidget(page)
+    page.tail_timer.stop()
+    text = "INFO <literal> " + "x" * 9000 + " visible-in-copy"
+    page.show_records([LogRecord(0, len(text), text, "INFO", None, truncated=True)])
+    page.table.selectRow(0)
+    assert "visible-in-copy" not in page.log_delegate.display_text(text)
+    page.table.actions()[0].trigger()
+    assert qapp.clipboard().text() == text
+    assert "256" in page.status.text()
+    page.shutdown()
