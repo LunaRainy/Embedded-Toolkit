@@ -12,8 +12,9 @@ Status: functional 0.1.0 implementation delivered locally; full v1.0 acceptance 
    protocols. Actual 60-second paced loopback passed; full 60-minute acceptance pending.
 5. Logs/performance implemented and tested: bounded scanning, custom formats, regex
    limits, pagination, measured 1 GiB BIN/log inputs. Documented extreme-line limits apply.
-6. Release preparation in progress: 310 Windows tests and coverage gates passed,
-   documentation and portable Windows build/launch verified. Linux validation underway;
-   platform/physical-device qualification and final redistribution review remain open.
+6. Release preparation: Windows and Ubuntu 22.04 (WSL) each pass 310 tests and the
+   coverage gates. Native Windows/Linux portable builds and executable launches verified,
+   including Linux X11 without external dependency paths. Full platform/physical-device
+   qualification and final public redistribution review remain open.
 
 Detailed evidence is in docs/VALIDATION.md and docs/REQUIREMENTS.md. No release or remote push.

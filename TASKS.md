@@ -9,7 +9,7 @@
 - [x] Actual 1 GiB performance benchmark
 - [x] Windows portable distribution build and executable smoke test
 - [x] User/developer documentation and known limitations
-- [ ] Ubuntu 22.04 local test/build verification (running)
+- [x] Ubuntu 22.04 (WSL) 310 tests, native build and offscreen/X11 executable startup
 - [ ] Ubuntu 24.04 and Windows 10 native desktop verification
 - [ ] Full 3600-second serial soak and physical device qualification
 - [ ] Remote GitHub Actions validation (no push authorized)

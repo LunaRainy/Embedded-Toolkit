@@ -12,7 +12,7 @@
 | 核心业务行覆盖率 | **97.95%**，要求至少 90% |
 | 核心业务分支覆盖率 | **94.92%**，要求至少 80% |
 | 含分支综合覆盖率 | 97.05%，额外的 90% 综合门禁通过 |
-| Ruff 检查及格式检查 | 通过；最终文档/构建脚本检查见交付记录 |
+| Ruff 检查及格式检查 | 通过，57 个 Python 文件格式检查通过 |
 | 源码启动 | `python -m embedded_toolkit --smoke-test` 返回 0 |
 | PyInstaller Windows 构建 | 便携目录、EXE、ZIP 已生成 |
 | 打包程序启动 | `EmbeddedToolkit.exe --smoke-test`，offscreen 平台，返回 0 |
@@ -65,7 +65,11 @@ Ubuntu 22.04（WSL2、glibc 2.35、CPython 3.12.13、PySide6 6.12.0）已实际�
 - 全量 **310 passed**，15.24 秒；行覆盖率 97.95%、分支 94.92%、综合 97.05%。
 - GUI 测试采用 `QT_QPA_PLATFORM=offscreen`。缺少的 `libopengl0` 从 Ubuntu 官方包
   提取到工作目录并通过该测试进程的 `LD_LIBRARY_PATH` 提供，未修改系统配置。
-- Linux 便携目录构建正在执行，启动结果将在完成后补充。
+- PyInstaller 实际生成 Linux 便携目录与 ZIP。补齐并随包收集 X11 库后，
+  最终打包程序在移除外部 `LD_LIBRARY_PATH` 的情况下分别以 `offscreen` 和
+  `xcb`（WSLg 普通窗口）启动，均返回 **0**。不是仅验证 Python 源码。
+- 官方 Ubuntu 包的 OpenGL/X11 库提取在工作目录中，最终包由原生 Linux 构建器收集；
+  相应系统库版权文件和 Qt DBus 声明已随包提供。
 
 Ubuntu 24.04、Windows 10、物理串口及多显示器高 DPI 切换尚未进行本机验收。
 GitHub Actions 已配置 Windows/Ubuntu 22.04/24.04 矩阵，但未推送运行，不能标记为远程 CI 通过。
