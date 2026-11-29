@@ -9,11 +9,13 @@ Status: functional 0.1.0 implementation delivered locally; full v1.0 acceptance 
 3. Firmware implemented and tested: generated ELF32/64 and HEX conversion, binary
    editing/comparison, Flash validation/merge/readback. Explicit finite safety budgets apply.
 4. Communication implemented and tested: threaded local serial service and streaming
-   protocols. Actual 60-second paced loopback passed; full 60-minute acceptance pending.
+   protocols with strict schema/work/result budgets and incremental delimiter scanning.
+   Actual 60-second paced loopback passed; service and full GUI/protocol one-hour reruns
+   are in progress after a documented interrupted attempt.
 5. Logs/performance implemented and tested: bounded scanning, custom formats, regex
    limits, pagination, measured 1 GiB BIN/log inputs. Documented extreme-line limits apply.
-6. Release preparation: Windows and Ubuntu 22.04 (WSL) each pass 310 tests and the
-   coverage gates. Native Windows/Linux portable builds and executable launches verified,
+6. Release preparation: Windows, Ubuntu 22.04 (WSL) and isolated Ubuntu 24.04 userspace
+   each pass 707 tests and the coverage gates. Native Windows/Linux portable builds and executable launches verified,
    including Linux X11 without external dependency paths. Full platform/physical-device
    qualification and final public redistribution review remain open.
 

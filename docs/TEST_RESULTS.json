@@ -1,0 +1,153 @@
+{
+  "recorded_utc": "2026-11-29T13:23:17.790131+00:00",
+  "source_commit": "38f98b6ad5632cfb5d63334eeb49485edf13cb59",
+  "application_python_tree_sha256_lf": "9558a7470b82779f2bf1137cdcb2f93bc6acd204a9e7d973a26d70d5cb94368b",
+  "command": "python -m pytest --cov --cov-report=json --cov-report=term-missing -q",
+  "coverage_scope": [
+    "embedded_toolkit.core",
+    "embedded_toolkit.services"
+  ],
+  "thresholds": {
+    "core_line_percent": 90,
+    "core_branch_percent": 80,
+    "combined_percent": 90
+  },
+  "platforms": {
+    "Windows 11 x64": {
+      "passed": 707,
+      "failed": 0,
+      "skipped": 0,
+      "pytest_elapsed_seconds": 32.45,
+      "core_line_percent": 97.84117193523515,
+      "core_branch_percent": 95.26411657559198,
+      "combined_percent": 97.0747562296858,
+      "coverage_totals": {
+        "covered_lines": 2538,
+        "num_statements": 2594,
+        "percent_covered": 97.0747562296858,
+        "percent_covered_display": "97",
+        "missing_lines": 56,
+        "excluded_lines": 0,
+        "percent_statements_covered": 97.84117193523515,
+        "percent_statements_covered_display": "98",
+        "num_branches": 1098,
+        "num_partial_branches": 48,
+        "covered_branches": 1046,
+        "missing_branches": 52,
+        "percent_branches_covered": 95.26411657559198,
+        "percent_branches_covered_display": "95"
+      },
+      "gui_platform": "offscreen",
+      "python": "3.12.13",
+      "pyside6": "6.12.0"
+    },
+    "Ubuntu 22.04 WSL2 x64": {
+      "passed": 707,
+      "failed": 0,
+      "skipped": 0,
+      "pytest_elapsed_seconds": 34.4,
+      "core_line_percent": 97.37856592135698,
+      "core_branch_percent": 95.08196721311475,
+      "combined_percent": 96.6955579631636,
+      "coverage_totals": {
+        "covered_lines": 2526,
+        "num_statements": 2594,
+        "percent_covered": 96.6955579631636,
+        "percent_covered_display": "97",
+        "missing_lines": 68,
+        "excluded_lines": 0,
+        "percent_statements_covered": 97.37856592135698,
+        "percent_statements_covered_display": "97",
+        "num_branches": 1098,
+        "num_partial_branches": 48,
+        "covered_branches": 1044,
+        "missing_branches": 54,
+        "percent_branches_covered": 95.08196721311475,
+        "percent_branches_covered_display": "95"
+      },
+      "gui_platform": "offscreen",
+      "python": "3.12.13",
+      "pyside6": "6.12.0"
+    },
+    "Ubuntu 24.04.5 isolated userspace x64": {
+      "environment": "Official Ubuntu Base 24.04.5 amd64 rootfs in private mount/PID namespace + chroot under existing Ubuntu-22.04 WSL2; shared WSL kernel",
+      "glibc": "2.39",
+      "python": "3.12.13",
+      "pyside6": "6.12.0",
+      "qt_platform": "offscreen",
+      "rootfs_source": "https://cdimage.ubuntu.com/ubuntu-base/releases/noble/release/ubuntu-base-24.04.5-base-amd64.tar.gz",
+      "rootfs_sha256": "e77b6f10c2590cef872b33ee9f635a0e3fd1f57fb074c0e52b5c7f56147a0c86",
+      "git_head_at_report": "38f98b6ad5632cfb5d63334eeb49485edf13cb59",
+      "frozen_application_commit": "47864db",
+      "command": "wsl.exe -d Ubuntu-22.04 -u root -- unshare --mount --pid --fork --propagation private bash <workspace>/work/ubuntu24/validate.sh tests",
+      "passed": 707,
+      "failed": 0,
+      "skipped": 0,
+      "pytest_elapsed_seconds": 33.8,
+      "process_exit_code": 0,
+      "core_line_percent": 97.37856592135698,
+      "core_branch_percent": 95.08196721311475,
+      "combined_percent": 96.6955579631636,
+      "coverage_totals": {
+        "covered_lines": 2526,
+        "num_statements": 2594,
+        "percent_covered": 96.6955579631636,
+        "percent_covered_display": "97",
+        "missing_lines": 68,
+        "excluded_lines": 0,
+        "percent_statements_covered": 97.37856592135698,
+        "percent_statements_covered_display": "97",
+        "num_branches": 1098,
+        "num_partial_branches": 48,
+        "covered_branches": 1044,
+        "missing_branches": 54,
+        "percent_branches_covered": 95.08196721311475,
+        "percent_branches_covered_display": "95"
+      },
+      "coverage_gate_passed": true,
+      "filesystem": "Source and existing Python directories read-only; fixture temp and repo/work bound to native ext4 inside work/ubuntu24/noble-validation.ext4; outputs in work/ubuntu24/results",
+      "host_configuration_changed": false,
+      "new_wsl_distribution_registered": false,
+      "portable_smoke": {
+        "passed": true,
+        "exit_code": 0,
+        "qt_platform": "offscreen",
+        "exe_sha256": "89219eb1d673c114efe8901cd528034be5a4fa376e445124145b4e4518175f57",
+        "build_version": {
+          "version": "0.1.0",
+          "python": "3.12.13 (main, Jul 23 2026, 14:43:28) [Clang 22.1.3 ]",
+          "platform": "Linux-5.15.167.4-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+          "dependencies": {
+            "PySide6": "6.12.0",
+            "PySide6_Essentials": "6.12.0",
+            "PySide6_Addons": "6.12.0",
+            "shiboken6": "6.12.0",
+            "pyserial": "3.5",
+            "pyelftools": "0.33",
+            "intelhex": "2.3.0",
+            "regex": "2026.11.25",
+            "charset-normalizer": "3.5.3",
+            "PyInstaller": "6.22.3"
+          },
+          "source_commit": "38f98b6ad5632cfb5d63334eeb49485edf13cb59"
+        },
+        "command": "env -u LD_LIBRARY_PATH -u PYTHONPATH <workspace>/outputs/Embedded-Toolkit/dist/Linux/EmbeddedToolkit/EmbeddedToolkit --smoke-test",
+        "external_ld_library_path_removed": true,
+        "external_pythonpath_removed": true,
+        "runtime": "PyInstaller bundled runtime; normal system glibc dependency is Ubuntu24 glibc2.39",
+        "raw_output": "portable-smoke-current.log",
+        "reported_utc": "2026-11-29T13:21:13.058388+00:00"
+      },
+      "limitations": [
+        "This is Ubuntu24.04 userspace validation under the existing WSL2 kernel, not a standalone Ubuntu24.04 desktop installation.",
+        "Qt GUI tests used offscreen mode; physical desktop/high-DPI/hardware serial tests were not executed."
+      ],
+      "initial_failed_attempt": "bootstrap.log preserves first 662-pass/5-failure run due read-only repo/work and Windows9p temporary-file semantics; final run uses native ext4 fixtures without modifying or skipping tests.",
+      "reported_utc": "2026-11-29T13:15:10.401905+00:00"
+    }
+  },
+  "limitations": [
+    "Remote GitHub Actions was not run because no push was authorized.",
+    "Windows 10 and physical Linux desktop/high-DPI/hardware serial qualification remain untested."
+  ]
+}

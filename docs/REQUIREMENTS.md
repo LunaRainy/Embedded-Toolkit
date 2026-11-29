@@ -24,7 +24,7 @@
 | 标准编辑操作、等宽数据区 | 已实现 | Qt 标准编辑器、`editor()` | 只读结果区不提供修改操作 |
 | 可取消后台任务 | 已实现 | `ui/common.py:TaskPanel`，取消事件和进度信号 | 个别底层第三方解析调用无法在调用中即时中断 |
 | 版本化本地设置、损坏恢复 | 已实现 | `services/settings.py`，原子写入、损坏备份 | 配置保存在 Qt 应用配置目录；不存固件原始内容 |
-| 测试框架、Windows/Linux CI | 部分实现 | Windows 和 Ubuntu 22.04（WSL）各 310 测试通过；三平台 CI 矩阵 | 远端 Actions 未推送执行；Ubuntu 24.04 待验证 |
+| 测试框架、Windows/Linux CI | 部分实现 | Windows、Ubuntu 22.04（WSL）、隔离 Ubuntu 24.04 用户态各 707 测试通过；三平台 CI 矩阵 | 远端 Actions 未推送执行；物理桌面验收待验证 |
 
 ## Phase 2：基础计算工具
 
@@ -50,7 +50,7 @@
 | --- | --- | --- | --- |
 | BIN/HEX/ELF32/ELF64 和通用哈希 | 已实现 | `core/firmware.py` | 自行生成 ARM ELF32、RISC-V ELF64，含大小端样本 |
 | BIN 基地址未知与用户指定 | 已实现 | `FirmwareImage.metadata.address_known` | 未指定基地址时地址范围为未知，禁止凭空转换地址 |
-| ELF Header、Program/Section Header、符号 | 已实现 | FirmwarePage 元数据、Section、符号页签 | 安全上限：10000 Sections、65536 Segments、100000 Symbols |
+| ELF Header、Program/Section Header、符号 | 已实现 | FirmwarePage 元数据、Section、符号页签 | 默认上限：4096 Sections、4096 Segments、100000 Symbols；表/解压/名称预算见 FIRMWARE_LIMITS.md |
 | Section 大小图、文件/运行时内存区分 | 已实现 | Section 统计条、`file_size`/`memory_size` | `.bss`/NOBITS 文件占用为零；未实现反汇编 |
 | HEX↔BIN、ELF PT_LOAD 导出 | 已实现 | `export_plan/export_binary/export_hex` | 输出 BIN 默认上限 256 MiB；HEX 导出同样受跨度保护 |
 | 指定范围、填充、地址类型和转换前预览 | 已实现 | FirmwarePage 转换确认与范围输入，BIN/HEX 范围导出 | HEX 保留稀疏段，不将空洞展开为存储数据 |
@@ -62,7 +62,7 @@
 | 文件比较、不同基地址、忽略范围、额外数据 | 已实现 | `compare_files()`，分类统计与半开差异区间 | 不将缺失字节当作 0/FF；区间默认最多 100000，超限明确标记 |
 | CSV/JSON/文本报告 | 已实现 | `CompareReport.export()` | CSV 主要导出差异区间；完整汇总使用 JSON/文本 |
 | 1 GiB 查看与分块比较 | 已实现 | `docs/BENCHMARK.json`，`benchmarks/large_files.py` | Windows 实测；样本为合成数据，热缓存条件，不代表最坏分布 |
-| Flash 元数据、四种示例、比例图 | 已实现 | `core/flash.py`、FlashPage JSON 和布局图 | 示例地址和擦除粒度需要按芯片调整 |
+| Flash 元数据、四种示例、比例图 | 已实现 | `core/flash.py`、FlashPage 分区表格/JSON 双向编辑和布局图 | 自动计算结束地址；始终采用最新来源，非法输入不会回退旧布局；示例地址和擦除粒度需按芯片调整 |
 | 重叠/越界/对齐/固件大小/空闲区域检查 | 已实现 | `FlashLayout.validate()` | 地址采用 64 位边界检查 |
 | 合并、默认 FF、回读、SHA256/CRC32、报告 | 已实现 | `merge_image()`，合并报告 JSON 导出 | 回读临时输出文件验证后原子提交；不烧录硬件 |
 
@@ -76,10 +76,10 @@
 | 暂停/清空/导出、滚动、方向、时间戳、统计 | 已实现 | 批量刷新与有界显示、毫秒时间、TX/RX 速率 | 显示可淘汰；仅主动开启后记录原始 RX |
 | 后台串口 I/O、断开、自动重连 | 已实现 | `services/serial_service.py`、loop:// 和故障后端测试 | 仅允许本地串口和明确的 loop:// 测试端口 |
 | 115200 baud 连续 60 分钟无丢失 | 待验证 | 持续分块及记录/淘汰行为测试，可重复 `benchmarks/serial_soak.py` | 60 秒回环结果见 SERIAL_SOAK.json；尚未完成 60 分钟验收，不能承诺长期零丢失 |
-| 通用固定/长度/分隔符流式帧 | 已实现 | `core/protocol.py` | 长度规则为字段值加 length_adjustment；帧/缓存大小有上限 |
+| 通用固定/长度/分隔符流式帧 | 已实现 | `core/protocol.py`，分隔符使用增量 KMP 扫描 | 长度规则为字段值加 length_adjustment；严格配置/帧/缓存/字段/结果/工作量预算见 PROTOCOL_LIMITS.md |
 | 半包/粘包/噪声/错误长度/校验/重同步 | 已实现 | StreamParser 与 `tests/unit/test_protocol.py` | 不替代依赖帧间时隙的完整协议栈 |
 | 字段名称/偏移/长度/原始值/解析值 | 已实现 | FrameField、ProtocolPage | 当前字段为静态字节区间；没有动态 Payload 表达式系统 |
-| 校验配置、JSON、离线文件、手动 HEX、串口联动 | 已实现 | ProtocolPage 和 MainWindow 数据连接 | 校验支持 none/sum8/xor8/Modbus CRC16，非所有自定义 CRC |
+| 校验配置、JSON、离线文件、手动 HEX、串口联动 | 已实现 | ProtocolPage 和 MainWindow 数据连接；离线迭代可取消，预览限 1000 帧/1 MiB 估计文本 | 实时超限明确停止解析；串口接收和已开启的原始记录独立运行；校验支持 none/sum8/xor8/Modbus CRC16 |
 | 通用 Modbus RTU 示例 | 部分实现 | 从站 1、功能 03 响应解析示例 | 不覆盖完整功能码集合、异常响应、请求事务、RTU 静默间隔 |
 
 ## Phase 5：日志与性能
@@ -88,9 +88,9 @@
 | --- | --- | --- | --- |
 | 关键词 AND/OR、正则、等级、时间过滤 | 已实现 | `core/logs.py:LogQuery/scan_logs` | 未解析时间戳保留并统计；正则逐记录限时 |
 | 自定义格式、自动/手动编码 | 已实现 | 时间正则/strptime、等级捕获组/别名 JSON、编码识别与手动指定 | 覆盖 UTF-8/BOM、UTF-16/32 大小端和 GBK 等常见编码 |
-| 结果高亮 | 部分实现 | 匹配关键词所在单元格高亮 | 不提供正则精确匹配区间高亮；默认仅用首个关键词高亮 |
+| 结果高亮 | 已实现 | 多关键词/正则匹配子串精确高亮，正确处理 Unicode 与 Qt UTF-16 偏移 | 绘制限前 8192 字符并显示省略；正则执行限时，超时可见，保留原始记录 |
 | 错误分组、重复统计、时间差、导出 | 已实现 | LogSummary、所选两条记录时间差、流式导出 | 不同消息最多保留 50000 个统计桶；预览/统计有界 |
-| 追踪、分页、分块搜索 1 GiB | 已实现 | LogsPage 追踪和分页、实际 1 GiB 基准 | 追踪轮询增量读取；不承诺完整文件轮转重命名处理 |
+| 追踪、分页、分块搜索 1 GiB | 已实现 | LogsPage 追踪和分页、实际 1 GiB 基准；旧描述符排空、部分行保留、按文件身份切换并重新识别编码 | 轮询间隙已消失的世代、观察旧 EOF 后再写及所有原地改写不能保证恢复 |
 | 超长单条日志处理 | 部分实现 | 预览限 256 KiB；关键词和重复散列扫描完整记录，导出保留原字节 | 超限正则过滤明确报偏移并中止；时间/等级/错误识别使用前缀并报告截断 |
 | 性能环境/耗时/峰值内存记录 | 已实现 | `docs/BENCHMARK.json` | 包含 1 GiB 二进制分页/比较、日志分页/全文件扫描；RSS 为采样值 |
 | 所有大任务均响应取消且 GUI 持续可用 | 部分实现 | 后台任务通用取消、分页和分块 I/O | 第三方解析和极端显示负载仍需专项压力测试 |
@@ -100,9 +100,9 @@
 | 需求 | 状态 | 代码依据 / 交付范围 | 限制或待验证事项 |
 | --- | --- | --- | --- |
 | 所有模块独立测试、GUI 基础操作测试 | 已实现 | `tests/unit/`、`tests/integration/`、`tests/gui/` | 属于当前实现范围回归，不代表所有高级需求已经实现 |
-| 核心行覆盖 90%、分支覆盖 80% | 已实现 | Windows 全量 310 测试通过，行 97.95%、分支 94.92% | 额外 90% 综合门禁也通过；详见 VALIDATION.md |
+| 核心行覆盖 90%、分支覆盖 80% | 已实现 | 三组环境各 707 测试通过；Windows 行 97.84%、分支 95.26%；Linux 行 97.38%、分支 95.08% | 额外 90% 综合门禁通过；详见 VALIDATION.md 和 TEST_RESULTS.json |
 | Ruff 检查和格式化 | 已实现 | 本地最终检查通过，CI 配置相同门禁 | 无豁免有效错误或降低标准 |
-| Windows/Linux 原生运行与 CI | 部分实现 | Windows 本地和 Ubuntu 22.04（WSL）实际执行同一套回归 | Ubuntu 24.04、Linux 原生桌面人工回归和远端 CI 仍待验证 |
+| Windows/Linux 原生运行与 CI | 部分实现 | Windows、Ubuntu 22.04（WSL）、隔离 Ubuntu 24.04 用户态实际执行同一套回归 | Windows 10、Linux 物理桌面人工回归和远端 CI 仍待验证 |
 | Windows 便携目录/EXE/ZIP，Linux 目录包 | 已实现 | Windows/Ubuntu 22.04（WSL）原生构建及最终程序启动均已通过 | Linux xcb 无外部依赖路径启动通过；其他目标平台验证仍见 VALIDATION.md |
 | README、中英文文档、许可与版本信息 | 部分实现 | README、开发/验证说明、打包许可收集脚本 | 发布前仍需逐平台安装、许可文件完整性和用户操作回归 |
 | MIT、SemVer、无注册、离线、不上传 | 已实现 | MIT 许可、0.1.0、无网络业务代码 | 开发安装依赖需要网络，与运行时离线相区分 |
@@ -113,6 +113,6 @@
 
 1. 补全表中部分实现的能力，完善专用字段编辑体验及 Modbus RTU 示例之外的协议能力。
 2. 完成长时间高负载回归和 60 分钟串口数据完整性验收，覆盖 GUI/协议联动及真实硬件。
-3. 继续完善超长日志正则资源策略、正则精确高亮及重命名轮转行为；完整关键词扫描和自定义等级格式已实现。
+3. 在已有限时/限长策略上继续完善超长日志正则处理和轮询边界；精确高亮、重命名轮转、完整关键词扫描和自定义等级格式已实现。
 4. 在 Windows 10/11、Ubuntu 22.04/24.04 上运行实际 CI、打包启动及目标分辨率回归。
 5. 保持覆盖率门禁，补充发现问题的回归测试并记录实际测量结果。
