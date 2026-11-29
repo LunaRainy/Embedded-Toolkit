@@ -2,6 +2,7 @@
 
 import importlib.metadata
 import json
+import os
 import platform
 import shutil
 import subprocess
@@ -38,6 +39,18 @@ def create_archive(output: Path, archive: Path) -> None:
 def main() -> None:
     # Keep native builds separate when Windows and WSL share this checkout.
     native_dist = ROOT / "dist" / platform.system()
+    system_binaries = []
+    if platform.system() == "Linux":
+        folders = [
+            *(Path(path) for path in os.environ.get("LD_LIBRARY_PATH", "").split(":") if path),
+            Path("/lib/x86_64-linux-gnu"),
+            Path("/usr/lib/x86_64-linux-gnu"),
+        ]
+        for name in ("libOpenGL.so.0", "libGLdispatch.so.0"):
+            library = next((folder / name for folder in folders if (folder / name).is_file()), None)
+            if library is None:
+                raise FileNotFoundError(f"Missing {name}; install libopengl0 and libglvnd0")
+            system_binaries.extend(["--add-binary", f"{library}:."])
     subprocess.run(
         [
             sys.executable,
@@ -69,6 +82,7 @@ def main() -> None:
             "elftools",
             "--copy-metadata",
             "charset-normalizer",
+            *system_binaries,
             str(ROOT / "scripts" / "desktop_entry.py"),
         ],
         cwd=ROOT,
