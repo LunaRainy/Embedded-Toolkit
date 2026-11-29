@@ -134,10 +134,31 @@ class FirmwareImage:
         )
 
 
-def _unchanged(path: Path, original) -> None:
+def _source_change_reason(original: tuple[int, int], current: tuple[int, int]) -> str:
+    if current[0] < original[0]:
+        return f"truncated from {original[0]} to {current[0]} bytes"
+    if current[0] > original[0]:
+        return f"size increased from {original[0]} to {current[0]} bytes"
+    return "modification time changed (same file size)"
+
+
+def _unchanged(path: Path, original, *, operation: str = "parsing") -> None:
     current = path.stat()
-    if (current.st_size, current.st_mtime_ns) != (original.st_size, original.st_mtime_ns):
-        raise ValueError("Firmware source changed during parsing; reopen the file")
+    expected_version = (original.st_size, original.st_mtime_ns)
+    current_version = (current.st_size, current.st_mtime_ns)
+    if current_version != expected_version:
+        reason = _source_change_reason(expected_version, current_version)
+        raise ValueError(f"Firmware source changed during {operation}: {reason}; reopen the file")
+
+
+def _image_source_stat(image: FirmwareImage):
+    """Use the parse-time source version for cached HEX and file-backed formats alike."""
+    stat = image.path.stat()
+    current_version = (stat.st_size, stat.st_mtime_ns)
+    if image.source_version is not None and current_version != image.source_version:
+        reason = _source_change_reason(image.source_version, current_version)
+        raise ValueError(f"Firmware source changed since parsing: {reason}; reopen the file")
+    return stat
 
 
 def _budget(name: str, actual: int, maximum: int, context: str) -> None:
@@ -503,12 +524,7 @@ def analyze_image(
 ) -> dict:
     """Hash an already parsed image and reuse its bounded metadata, without reparsing."""
     checkpoint(cancel)
-    stat = image.path.stat()
-    if (
-        image.source_version is not None
-        and (stat.st_size, stat.st_mtime_ns) != image.source_version
-    ):
-        raise ValueError("Firmware source changed since parsing; reopen the file")
+    stat = _image_source_stat(image)
     return {
         "name": image.path.name,
         "size": stat.st_size,
@@ -584,6 +600,7 @@ def export_binary(
     progress: Progress = None,
     cancel: Event | None = None,
 ) -> dict:
+    source_stat = _image_source_stat(image)
     plan = export_plan(image, start, end, address_type=address_type, fill=fill, max_size=max_size)
     if image.path.resolve() == Path(destination).resolve():
         raise ValueError("Firmware conversion cannot overwrite its source")
@@ -618,6 +635,7 @@ def export_binary(
                 offset += amount
                 remaining -= amount
         checkpoint(cancel)
+        _unchanged(image.path, source_stat, operation="BIN export")
     if progress:
         progress(100)
     return plan
@@ -634,6 +652,7 @@ def export_hex(
     progress: Progress = None,
     cancel: Event | None = None,
 ) -> None:
+    source_stat = _image_source_stat(image)
     plan = export_plan(image, start, end, address_type=address_type)
     if image.path.resolve() == Path(destination).resolve():
         raise ValueError("Firmware conversion cannot overwrite its source")
@@ -673,6 +692,7 @@ def export_hex(
                     progress(int(done * 100 / max(total, 1)))
         output.write(_hex_record(0, 1, b""))
         checkpoint(cancel)
+        _unchanged(image.path, source_stat, operation="HEX export")
 
 
 def _hex_record(address: int, kind: int, data: bytes) -> bytes:

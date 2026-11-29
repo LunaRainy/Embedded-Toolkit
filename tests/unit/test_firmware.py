@@ -1,4 +1,5 @@
 import hashlib
+import os
 import struct
 import zlib
 from dataclasses import replace
@@ -638,3 +639,89 @@ def test_hashing_detects_source_truncation_after_a_chunk(tmp_path, monkeypatch):
 
     with pytest.raises(ValueError, match="truncated while hashing"):
         file_hashes(path, progress=truncate)
+
+
+def export_source(tmp_path, file_type):
+    path = tmp_path / f"source.{file_type}"
+    if file_type == "elf":
+        make_elf(path)
+    elif file_type == "hex":
+        image = IntelHex()
+        image.frombytes(b"ABCD", offset=0x100)
+        image.write_hex_file(str(path))
+    else:
+        path.write_bytes(b"ABCD")
+    return path, FirmwareImage.open(path, 0)
+
+
+def mutate_source(path, mutation, parsed_version):
+    original = path.read_bytes()
+    if mutation == "same_length":
+        changed = bytearray(original)
+        changed[len(changed) // 2] ^= 1
+        path.write_bytes(changed)
+    elif mutation == "truncate":
+        path.write_bytes(original[:-1])
+    else:
+        path.write_bytes(original + b"\n")
+    # Ensure deterministic detection even on filesystems with coarse timestamp resolution.
+    os.utime(path, ns=(parsed_version[1] + 1_000_000_000,) * 2)
+
+
+@pytest.mark.parametrize("file_type", ["bin", "hex", "elf"])
+@pytest.mark.parametrize("exporter", [export_binary, export_hex])
+@pytest.mark.parametrize("mutation", ["same_length", "truncate", "append"])
+@pytest.mark.parametrize("when", ["before", "during"])
+def test_exports_reject_source_changes_and_preserve_previous_output(
+    tmp_path, file_type, exporter, mutation, when
+):
+    source, image = export_source(tmp_path, file_type)
+    destination = tmp_path / "previous.output"
+    destination.write_bytes(b"previous output must survive")
+    changed = False
+
+    def change_once(value):
+        nonlocal changed
+        if not changed:
+            assert any(path.name.startswith(f".{destination.name}.") for path in tmp_path.iterdir())
+            mutate_source(source, mutation, image.source_version)
+            changed = True
+
+    if when == "before":
+        mutate_source(source, mutation, image.source_version)
+    with pytest.raises(ValueError, match="changed|truncated"):
+        exporter(
+            image, destination, overwrite=True, progress=change_once if when == "during" else None
+        )
+    assert destination.read_bytes() == b"previous output must survive"
+    assert {path.name for path in tmp_path.iterdir()} == {source.name, destination.name}
+    if when == "during":
+        assert changed
+
+
+@pytest.mark.parametrize("exporter", [export_binary, export_hex])
+def test_modified_valid_hex_cache_is_rejected_without_creating_output(tmp_path, exporter):
+    source, image = export_source(tmp_path, "hex")
+    original_size = source.stat().st_size
+    replacement = IntelHex()
+    replacement.frombytes(b"WXYZ", offset=0x100)
+    replacement.write_hex_file(str(source))
+    assert source.stat().st_size == original_size
+    os.utime(source, ns=(image.source_version[1] + 1_000_000_000,) * 2)
+    assert image.segments[0].data == b"ABCD"
+    destination = tmp_path / "must-not-exist.output"
+    with pytest.raises(ValueError, match="changed since parsing.*same file size"):
+        exporter(image, destination)
+    assert not destination.exists()
+    assert list(tmp_path.iterdir()) == [source]
+
+
+@pytest.mark.parametrize("exporter", [export_binary, export_hex])
+def test_removed_source_cannot_replace_previous_output(tmp_path, exporter):
+    source, image = export_source(tmp_path, "bin")
+    source.unlink()
+    destination = tmp_path / "previous.output"
+    destination.write_bytes(b"previous")
+    with pytest.raises(FileNotFoundError):
+        exporter(image, destination, overwrite=True)
+    assert destination.read_bytes() == b"previous"
