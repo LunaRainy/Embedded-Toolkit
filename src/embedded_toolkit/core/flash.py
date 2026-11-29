@@ -1,14 +1,19 @@
 """Validated Flash layout serialization and transactional, verified image generation."""
 
 import hashlib
-import json
 import zlib
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from threading import Event
 
+from embedded_toolkit.core.configuration import dump_config_json, load_config_json
 from embedded_toolkit.core.files import atomic_output
 from embedded_toolkit.core.firmware import CHUNK, MAX_IMAGE, Progress, checkpoint
+
+
+def _require_integer(value: object, name: str) -> None:
+    if type(value) is not int:
+        raise ValueError(f"{name} must be an integer (booleans and floating values are rejected)")
 
 
 @dataclass
@@ -34,13 +39,26 @@ class FlashLayout:
     partitions: list[Partition] = field(default_factory=list)
     version: int = 1
 
-    def validate(self) -> list[tuple[int, int]]:
+    def validate(self, *, check_files: bool = True) -> list[tuple[int, int]]:
+        for name in ("version", "base", "size", "alignment"):
+            _require_integer(getattr(self, name), f"Flash.{name}")
         if self.version != 1:
             raise ValueError(f"Unsupported Flash configuration version: {self.version}")
         if self.base < 0 or self.size <= 0 or self.base + self.size > 1 << 64:
             raise ValueError("Flash address range is invalid or overflows 64 bits")
         if self.alignment <= 0 or self.base % self.alignment or self.size % self.alignment:
             raise ValueError("Flash base/size must satisfy positive alignment")
+        if not isinstance(self.partitions, list) or len(self.partitions) > 4096:
+            raise ValueError("Flash.partitions must be an array of at most 4096 partitions")
+        for index, part in enumerate(self.partitions):
+            prefix = f"partitions[{index}]"
+            if not isinstance(part, Partition):
+                raise ValueError(f"{prefix} must be a Partition")
+            for name in ("start", "size", "alignment", "fill"):
+                _require_integer(getattr(part, name), f"{prefix}.{name}")
+            for name in ("name", "description", "firmware"):
+                if not isinstance(getattr(part, name), str):
+                    raise ValueError(f"{prefix}.{name} must be text")
         names = set()
         previous = self.base
         unallocated = []
@@ -62,7 +80,7 @@ class FlashLayout:
                 raise ValueError(f"Partition {part.name}: start/size alignment error")
             if not 0 <= part.fill <= 255:
                 raise ValueError(f"Partition {part.name}: fill byte must be 0..255")
-            if part.firmware:
+            if part.firmware and check_files:
                 file_size = Path(part.firmware).stat().st_size
                 if file_size > part.size:
                     raise ValueError(
@@ -76,20 +94,30 @@ class FlashLayout:
         return unallocated
 
     def to_json(self) -> str:
-        return json.dumps(asdict(self), indent=2, ensure_ascii=False)
+        return dump_config_json(asdict(self))
 
     @classmethod
-    def from_json(cls, text: str) -> "FlashLayout":
+    def from_json(cls, text: str, *, check_files: bool = True) -> "FlashLayout":
         if len(text) > 4 * CHUNK:
             raise ValueError("Flash configuration exceeds 4 MiB")
-        value = json.loads(text)
+        value = load_config_json(text)
         if not isinstance(value, dict) or not isinstance(value.get("partitions"), list):
             raise ValueError("Flash configuration must contain a partitions array")
         if len(value["partitions"]) > 4096:
             raise ValueError("Flash configuration exceeds 4096 partitions")
-        partitions = [Partition(**part) for part in value.pop("partitions")]
-        layout = cls(**value, partitions=partitions)
-        layout.validate()
+        partitions = []
+        for index, part in enumerate(value.pop("partitions")):
+            if not isinstance(part, dict):
+                raise ValueError(f"partitions[{index}] must be an object")
+            try:
+                partitions.append(Partition(**part))
+            except TypeError as exc:
+                raise ValueError(f"partitions[{index}] has invalid fields: {exc}") from exc
+        try:
+            layout = cls(**value, partitions=partitions)
+        except TypeError as exc:
+            raise ValueError(f"Flash configuration has invalid fields: {exc}") from exc
+        layout.validate(check_files=check_files)
         return layout
 
     @classmethod

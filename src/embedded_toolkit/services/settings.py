@@ -3,11 +3,11 @@
 import base64
 import binascii
 import copy
-import json
 import time
 from pathlib import Path
 from typing import Any
 
+from embedded_toolkit.core.configuration import dump_config_json, load_config_json
 from embedded_toolkit.core.files import atomic_output
 
 DEFAULTS: dict[str, Any] = {
@@ -42,7 +42,7 @@ class SettingsStore:
         try:
             if self.path.stat().st_size > 4 * 1024 * 1024:
                 raise SettingsError("Configuration exceeds 4 MiB safety limit")
-            value = json.loads(self.path.read_text(encoding="utf-8"))
+            value = load_config_json(self.path.read_text(encoding="utf-8"))
             if not isinstance(value, dict):
                 raise SettingsError("Configuration root must be an object")
             version = value.get("version", 0)
@@ -114,7 +114,7 @@ class SettingsStore:
         if self.error:
             raise SettingsError("Recover the damaged configuration before saving")
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        raw = json.dumps(self.data, ensure_ascii=False, indent=2).encode("utf-8")
+        raw = dump_config_json(self.data).encode("utf-8")
         with atomic_output(self.path, overwrite=True) as stream:
             stream.write(raw)
 

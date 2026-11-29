@@ -82,3 +82,29 @@ def test_oversized_settings(tmp_path):
         stream.truncate(4 * 1024 * 1024 + 1)
     with pytest.raises(SettingsError, match="safety limit"):
         SettingsStore(path).load()
+
+
+def test_failed_save_cannot_replace_valid_settings_with_unloadable_configuration(tmp_path):
+    path = tmp_path / "settings.json"
+    store = SettingsStore(path)
+    store.save()
+    original = path.read_bytes()
+    store.data["extra"] = "x" * (4 * 1024 * 1024)
+    with pytest.raises(ValueError, match="size.*limit"):
+        store.save()
+    assert path.read_bytes() == original
+    store.data["extra"] = float("nan")
+    with pytest.raises(ValueError):
+        store.save()
+    assert path.read_bytes() == original
+
+
+@pytest.mark.parametrize("value", ['{"theme":"light","theme":"dark"}', '{"extra":NaN}'])
+def test_ambiguous_or_non_finite_settings_require_recovery(tmp_path, value):
+    path = tmp_path / "settings.json"
+    path.write_text(value, encoding="utf-8")
+    store = SettingsStore(path)
+    with pytest.raises(SettingsError):
+        store.load()
+    backup = store.recover()
+    assert backup.read_text(encoding="utf-8") == value
