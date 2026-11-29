@@ -1,5 +1,6 @@
 import pytest
 
+from embedded_toolkit.core.flash import FlashLayout
 from embedded_toolkit.ui import firmware_pages
 from embedded_toolkit.ui.firmware_pages import BinaryPage, FirmwarePage, FlashPage
 
@@ -136,3 +137,37 @@ def test_firmware_gui_parses_once_and_reuses_metadata(qtbot, tmp_path, monkeypat
     assert page.analysis["sections"] is page.image.sections
     assert page.analysis["symbols"] is page.image.symbols
     assert page.analysis["metadata"] is page.image.metadata
+
+
+def test_flash_page_uses_latest_table_and_loads_legacy_state(qtbot):
+    page = FlashPage()
+    qtbot.addWidget(page)
+    page.load_state({"configuration": FlashLayout.example().to_json()})
+    page.layout_editor.table.item(0, 0).setText("Table Boot")
+    page.validate()
+    assert page.map.layout_model.partitions[0].name == "Table Boot"
+    page.layout_editor.table.item(0, 2).setText("bad size")
+    page.validate()
+    assert page.map.layout_model is None
+    assert "bad size" in page.output.toPlainText()
+    state = page.save_state()
+    page.load_example()
+    page.load_state(state)
+    page.validate()
+    assert "bad size" in page.output.toPlainText()
+
+
+def test_flash_configuration_can_export_before_firmware_exists(qtbot, tmp_path, monkeypatch):
+    page = FlashPage()
+    qtbot.addWidget(page)
+    missing = str(tmp_path / "future.bin")
+    page.layout_editor.table.item(0, 6).setText(missing)
+    destination = tmp_path / "layout.json"
+    monkeypatch.setattr(firmware_pages, "choose_output", lambda *args: str(destination))
+    page.export_layout()
+    assert (
+        FlashLayout.from_json(destination.read_text(), check_files=False).partitions[0].firmware
+        == missing
+    )
+    page.validate()
+    assert page.map.layout_model is None

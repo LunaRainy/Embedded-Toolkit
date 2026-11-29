@@ -42,6 +42,7 @@ from embedded_toolkit.ui.common import (
     safe_save_text,
     tr,
 )
+from embedded_toolkit.ui.flash_layout_editor import FlashLayoutEditor
 
 
 def number(text: str) -> int:
@@ -650,8 +651,8 @@ class FlashPage(QWidget):
             self,
             tr("Flash 分区管理", "Flash partition manager"),
             tr(
-                "编辑 JSON 布局后验证。示例地址与擦除粒度需按实际芯片调整；本工具不烧录硬件。",
-                "Validate JSON layouts. Adapt addresses and alignment to your chip.",
+                "使用表格或 JSON 编辑布局。示例地址与擦除粒度需按实际芯片调整；本工具不烧录硬件。",
+                "Edit layouts in the table or JSON. Adapt addresses and alignment to your chip.",
             ),
         )
         self.example = QComboBox()
@@ -679,24 +680,29 @@ class FlashPage(QWidget):
         self.map = FlashMap()
         layout.addWidget(self.map)
         splitter = QSplitter()
-        self.config = editor(FlashLayout.example().to_json())
+        self.layout_editor = FlashLayoutEditor()
+        self.config = self.layout_editor.json_editor
         self.output = editor(readonly=True)
-        splitter.addWidget(self.config)
+        splitter.addWidget(self.layout_editor)
         splitter.addWidget(self.output)
+        splitter.setStretchFactor(0, 3)
+        splitter.setStretchFactor(1, 1)
         layout.addWidget(splitter, 1)
         self.task = TaskPanel()
         layout.addWidget(self.task)
         self.validate()
 
     def save_state(self) -> dict:
-        return {"configuration": self.config.toPlainText()}
+        return {"editor": self.layout_editor.save_state()}
 
     def load_state(self, state: dict) -> None:
-        if isinstance(state.get("configuration"), str):
-            self.config.setPlainText(state["configuration"])
+        if "editor" in state:
+            self.layout_editor.load_state(state["editor"])
+        elif isinstance(state.get("configuration"), str):
+            self.layout_editor.set_json(state["configuration"])
 
     def load_example(self) -> None:
-        self.config.setPlainText(FlashLayout.example(self.example.currentIndex()).to_json())
+        self.layout_editor.load_layout(FlashLayout.example(self.example.currentIndex()))
         self.validate()
 
     def import_layout(self) -> None:
@@ -705,15 +711,17 @@ class FlashPage(QWidget):
             try:
                 if Path(path).stat().st_size > 4 * 1024 * 1024:
                     raise ValueError("Configuration exceeds 4 MiB")
-                model = FlashLayout.from_json(Path(path).read_text(encoding="utf-8"))
-                self.config.setPlainText(model.to_json())
+                model = FlashLayout.from_json(
+                    Path(path).read_text(encoding="utf-8"), check_files=False
+                )
+                self.layout_editor.load_layout(model)
                 self.validate()
             except Exception as exc:
                 error(self, exc)
 
     def export_layout(self) -> None:
         try:
-            model = FlashLayout.from_json(self.config.toPlainText())
+            model = self.layout_editor.model(check_files=False)
             path = choose_output(self, "JSON (*.json)")
             if path:
                 safe_save_text(path, model.to_json())
@@ -722,7 +730,7 @@ class FlashPage(QWidget):
 
     def validate(self) -> None:
         try:
-            model = FlashLayout.from_json(self.config.toPlainText())
+            model = self.layout_editor.model()
             gaps = model.validate()
             self.map.layout_model = model
             self.map.update()
@@ -744,7 +752,7 @@ class FlashPage(QWidget):
 
     def merge(self) -> None:
         try:
-            model = FlashLayout.from_json(self.config.toPlainText())
+            model = self.layout_editor.model()
             if (
                 QMessageBox.question(
                     self,
