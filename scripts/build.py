@@ -7,11 +7,32 @@ import shutil
 import subprocess
 import sys
 import sysconfig
+import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 from embedded_toolkit import __version__  # noqa: E402
+
+
+def create_archive(output: Path, archive: Path) -> None:
+    """Keep portable archives readable and executable without WSL's 0777 defaults."""
+    with zipfile.ZipFile(archive.with_suffix(".zip"), "w", zipfile.ZIP_DEFLATED) as bundle:
+        for path in sorted(output.rglob("*")):
+            relative = str(path.relative_to(output.parent)).replace("\\", "/")
+            info = zipfile.ZipInfo.from_file(path, relative, strict_timestamps=False)
+            info.create_system = 3
+            info.compress_type = zipfile.ZIP_DEFLATED
+            executable = (
+                path.name in ("EmbeddedToolkit", "EmbeddedToolkit.exe") or ".so" in path.name
+            )
+            if path.is_dir():
+                info.external_attr = (0o40755 << 16) | 0x10
+                bundle.writestr(info, b"")
+            else:
+                info.external_attr = (0o100755 if executable else 0o100644) << 16
+                with path.open("rb") as source, bundle.open(info, "w") as destination:
+                    shutil.copyfileobj(source, destination, length=1024 * 1024)
 
 
 def main() -> None:
@@ -118,7 +139,7 @@ def main() -> None:
         encoding="utf-8",
     )
     archive = ROOT / "dist" / f"EmbeddedToolkit-{__version__}-{platform.system()}-x64"
-    shutil.make_archive(str(archive), "zip", output.parent, output.name)
+    create_archive(output, archive)
     print(f"Portable distribution: {archive}.zip")
 
 
