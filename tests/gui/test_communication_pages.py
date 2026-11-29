@@ -1,6 +1,8 @@
 import datetime as dt
 
 from embedded_toolkit.core.logs import LogRecord
+from embedded_toolkit.core.protocol import FrameField, ProtocolConfig
+from embedded_toolkit.ui import communication_pages
 from embedded_toolkit.ui.communication_pages import LogsPage, ProtocolPage, SerialPage
 
 
@@ -48,6 +50,44 @@ def test_protocol_page_manual_live_and_state(qtbot):
     assert "HEX" in page.status.text()
     page.example.setCurrentIndex(1)
     assert "Modbus" in page.config_text.toPlainText()
+
+
+def test_protocol_live_failure_is_visible_and_stops_parsing(qtbot, monkeypatch):
+    page = ProtocolPage()
+    qtbot.addWidget(page)
+    page.live.setChecked(True)
+
+    def reject(data):
+        raise ValueError("Frame output exceeds resource budget")
+
+    monkeypatch.setattr(page.parser, "feed", reject)
+    page.feed_data(b"untrusted stream")
+    assert not page.live.isChecked()
+    assert "Frame output exceeds resource budget" in page.status.text()
+    assert "ValueError" in page.status.text()
+
+
+def test_protocol_offline_streams_all_frames_with_bounded_preview(qtbot, tmp_path, monkeypatch):
+    source = tmp_path / "many.bin"
+    source.write_bytes(b"\x01" * 2048)
+    page = ProtocolPage()
+    qtbot.addWidget(page)
+    config = ProtocolConfig(
+        header="",
+        mode="fixed",
+        fixed_length=1,
+        checksum="none",
+        fields=[FrameField(f"field{i}", 0, 1) for i in range(32)],
+        max_length=8,
+        max_buffer=16,
+    )
+    page.config_text.setPlainText(config.to_json())
+    monkeypatch.setattr(communication_pages, "choose_input", lambda *args: str(source))
+    page.parse_file()
+    qtbot.waitUntil(lambda: not page.task.busy, timeout=20000)
+    assert "Total frames=2048" in page.status.text()
+    assert "1 MiB text budget" in page.status.text()
+    assert 0 < page.live_frames < 1000
 
 
 def test_logs_page_scan_and_delta(qtbot, tmp_path):

@@ -670,7 +670,17 @@ class ProtocolPage(QWidget):
 
     def feed_data(self, data: bytes) -> None:
         if self.live.isChecked():
-            self.show_frames(self.parser.feed(data))
+            try:
+                self.show_frames(self.parser.feed(data))
+            except (ValueError, TypeError) as exc:
+                self.live.setChecked(False)
+                self.status.setText(
+                    tr(
+                        "实时解析已停止；串口接收及已开启的原始记录独立运行。",
+                        "Live parsing stopped; serial reception and raw recording continue.",
+                    )
+                    + f"\n{type(exc).__name__}: {exc}"
+                )
 
     def parse_manual(self) -> None:
         try:
@@ -691,15 +701,21 @@ class ProtocolPage(QWidget):
         def run(progress, cancel):
             parser = StreamParser(config)
             preview = []
+            preview_bytes = 0
             count = 0
             size = Path(path).stat().st_size
             with Path(path).open("rb") as stream:
                 while block := stream.read(65536):
                     if cancel.is_set():
                         raise CancelledError("Protocol file parsing cancelled")
-                    frames = parser.feed(block)
-                    count += len(frames)
-                    preview.extend(frames[: max(0, 1000 - len(preview))])
+                    for frame in parser.iter_feed(block, cancel=cancel):
+                        count += 1
+                        display_cost = len(frame.raw) * 3 + sum(
+                            256 + len(field.name) * 4 + len(field.raw) * 7 for field in frame.fields
+                        )
+                        if len(preview) < 1000 and preview_bytes + display_cost <= 1024 * 1024:
+                            preview.append(frame)
+                            preview_bytes += display_cost
                     progress(int(stream.tell() * 100 / max(size, 1)))
             return parser, preview, count
 
@@ -709,7 +725,8 @@ class ProtocolPage(QWidget):
             self.live_frames = 0
             self.show_frames(frames)
             self.status.setText(
-                f"Total frames={count}; preview≤1000; discarded={self.parser.discarded}; "
+                f"Total frames={count}; preview={len(frames)} (≤1000 / 1 MiB text budget); "
+                f"discarded={self.parser.discarded}; "
                 f"invalid={self.parser.invalid_frames}; buffered={len(self.parser.buffer)}"
             )
 
